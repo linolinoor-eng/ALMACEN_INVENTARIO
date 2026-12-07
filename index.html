@@ -2,7 +2,7 @@
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <title>Inventario y Mapeo de Almacén</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS para importar y exportar Excel (.xlsx / .xls / .csv) -->
@@ -61,7 +61,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+<body class="min-h-screen flex antialiased selection:bg-indigo-500 selection:text-white overflow-x-hidden">
 
   <!-- Toast / Notificación flotante -->
   <div id="toast" class="fixed bottom-4 right-4 z-[70] hidden transform transition-all duration-300 max-w-sm">
@@ -71,418 +71,414 @@
     </div>
   </div>
 
-  <!-- Barra Superior -->
-  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
-      <!-- Menú Desplegable Principal + Marca -->
-      <div class="flex items-center gap-2.5 sm:gap-3">
-        <div class="relative" id="mainMenuWrapper">
-          <button id="mainMenuBtn" type="button" onclick="toggleMainMenu()" aria-expanded="false"
-            class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-white text-xs sm:text-sm font-bold shadow transition">
-            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-            </svg>
-            <span id="currentMenuLabel">Mapeo</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-            </svg>
-          </button>
+  <!-- Overlay móvil para el menú lateral izquierdo -->
+  <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-[1px] lg:hidden"></div>
 
-          <div id="mainMenuDropdown" class="hidden absolute left-0 mt-2 w-72 rounded-2xl bg-slate-900 border border-slate-700/90 shadow-2xl py-1.5 z-40">
-            <button type="button" onclick="selectMenuView('mapeo')"
-              class="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-slate-800/90 transition">
-              <div>
-                <div class="text-xs sm:text-sm font-bold text-white">1. Mapeo</div>
-                <div class="text-[11px] text-slate-400">Levantar stock vs. ERP y calcular quiebre</div>
-              </div>
-              <span id="menuBadgeMapeo" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">ACTIVO</span>
-            </button>
+  <!-- ===================================================================== -->
+  <!-- MENÚ LATERAL IZQUIERDO RETRÁCTIL (ESTILO SIDEBAR COLAPSABLE)          -->
+  <!-- ===================================================================== -->
+  <aside id="leftSidebar"
+    class="fixed lg:sticky top-0 left-0 z-40 h-dvh w-64 shrink-0 bg-slate-950 border-r border-slate-800/90 flex flex-col justify-between transition-all duration-200 -translate-x-full lg:translate-x-0 overflow-hidden">
 
-            <button type="button" onclick="selectMenuView('inventario_almacen')"
-              class="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-slate-800/90 transition">
-              <div>
-                <div class="text-xs sm:text-sm font-bold text-white">2. Almacén Inventario</div>
-                <div class="text-[11px] text-slate-400">Stock físico por zona y descontar salidas</div>
-              </div>
-              <span id="menuCountAlmacen" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">0</span>
-            </button>
-
-            <button type="button" onclick="selectMenuView('rotacion')"
-              class="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-slate-800/90 transition">
-              <div>
-                <div class="text-xs sm:text-sm font-bold text-amber-300">3. Rotación / Antigüedad</div>
-                <div class="text-[11px] text-slate-400">Días desde ingreso ERP, mapeo y ventas</div>
-              </div>
-              <span id="menuCountOld" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">0</span>
-            </button>
-
-            <div class="my-1 border-t border-slate-800"></div>
-
-            <button type="button" onclick="openHistoryModal()"
-              class="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-slate-800/90 transition">
-              <div>
-                <div class="text-xs sm:text-sm font-bold text-cyan-300">Historial de Movimientos</div>
-                <div class="text-[11px] text-slate-400">Salidas, descuentos y ajustes realizados</div>
-              </div>
-              <span id="menuCountHistory" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">0</span>
-            </button>
-
-            <button type="button" onclick="forceCloudPush()"
-              class="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-slate-800/90 transition">
-              <div>
-                <div class="text-xs sm:text-sm font-bold text-emerald-300">Forzar Subida a Firebase</div>
-                <div class="text-[11px] text-slate-400">Enviar estado actual a systemlog1st</div>
-              </div>
-              <span class="text-xs text-emerald-300">☁</span>
-            </button>
-
-            <button type="button" onclick="closeMainMenu(); openResetConfirm();"
-              class="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-slate-800/90 transition">
-              <div>
-                <div class="text-xs sm:text-sm font-bold text-slate-200">Respaldo PC ↔ Móvil (JSON)</div>
-                <div class="text-[11px] text-slate-400">Exportar o importar copia completa con fotos</div>
-              </div>
-              <span class="text-xs text-slate-400">⇄</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="hidden sm:flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+    <!-- Parte superior: Marca + Botón ocultar/colapsar -->
+    <div class="p-3.5 space-y-4 overflow-y-auto flex-1">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
             </svg>
           </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-base font-bold tracking-tight text-white">Control Almacén</h1>
-              <span id="sedeBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-white truncate">Control Almacén</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="sedeBadge" class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 truncate">
                 COMAS
               </span>
-              <span id="cloudStatusBadge" onclick="forceCloudPush()" title="Clic para forzar sincronización con Firebase"
-                class="cursor-pointer text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 transition">
-                Nube: Conectando...
-              </span>
             </div>
-            <p id="headerSubtitle" class="text-[11px] text-slate-400">Mapeo inicial y cálculo automático de quiebre vs. ERP</p>
           </div>
         </div>
+
+        <button type="button" onclick="toggleSidebar()" title="Ocultar / desplegar menú"
+          class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/>
+          </svg>
+        </button>
       </div>
 
-      <!-- Acciones Principales -->
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <span id="mobileCloudStatusBadge" onclick="forceCloudPush()"
-          class="sm:hidden cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
-          Nube...
-        </span>
+      <!-- Estado nube -->
+      <div onclick="forceCloudPush()" title="Clic para forzar sincronización con Firebase"
+        class="cursor-pointer flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800/90 transition">
+        <span class="text-[11px] font-semibold text-slate-400">Firebase</span>
+        <span id="cloudStatusBadge" class="text-[11px] font-bold text-amber-300">Conectando...</span>
+      </div>
 
-        <label for="excelInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-600/25 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-          </svg>
+      <!-- Vistas principales -->
+      <div class="space-y-1">
+        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Vistas</div>
+
+        <button id="navBtnMapeo" type="button" onclick="selectMenuView('mapeo')"
+          class="w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-bold bg-indigo-600/20 text-indigo-200 border border-indigo-500/30 transition">
+          <span>1. Mapeo</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">ERP</span>
+        </button>
+
+        <button id="navBtnInventario" type="button" onclick="selectMenuView('inventario_almacen')"
+          class="w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-900 border border-transparent transition">
+          <span>2. Almacén Inventario</span>
+          <span id="menuCountAlmacen" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">0</span>
+        </button>
+
+        <button id="navBtnRotacion" type="button" onclick="selectMenuView('rotacion')"
+          class="w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-900 border border-transparent transition">
+          <span>3. Rotación / Antigüedad</span>
+          <span id="menuCountOld" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">0</span>
+        </button>
+      </div>
+
+      <div class="border-t border-slate-800/80"></div>
+
+      <!-- Acciones rápidas -->
+      <div class="space-y-1.5">
+        <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Datos y Acciones</div>
+
+        <label for="excelInput"
+          class="cursor-pointer w-full px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-between shadow-lg shadow-indigo-600/20 transition">
           <span>Importar / Actualizar ERP</span>
+          <span>↑</span>
         </label>
         <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
 
-        <button id="btnExport" type="button" onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-          </svg>
-          <span>Excel</span>
+        <button type="button" onclick="exportToExcel()"
+          class="w-full px-3 py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-between shadow-lg shadow-emerald-600/15 transition">
+          <span>Exportar Excel</span>
+          <span>↓</span>
         </button>
 
-        <button type="button" onclick="openHistoryModal()" title="Historial de movimientos" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700/80 text-xs font-bold transition">
-          <span>🕒</span>
-          <span id="headerHistoryBadge">0</span>
+        <button type="button" onclick="openHistoryModal()"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-800 text-xs font-bold flex items-center justify-between transition">
+          <span>Historial de Movimientos</span>
+          <span id="menuCountHistory" class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 text-[11px]">0</span>
         </button>
 
-        <button type="button" onclick="openResetConfirm()" title="Respaldo JSON PC/Móvil y opciones" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-          </svg>
+        <button type="button" onclick="forceCloudPush()"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-800 text-xs font-bold flex items-center justify-between transition">
+          <span>Forzar Subida a Firebase</span>
+          <span>☁</span>
         </button>
       </div>
     </div>
-  </header>
 
-  <!-- Contenido Principal -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
-
-    <!-- KPIs en Tiempo Real -->
-    <section id="kpiSection" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">SKUs Almacén ERP</span>
-          <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+    <!-- Pie del panel lateral -->
+    <div class="p-3 border-t border-slate-800/90 bg-slate-950/95 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold flex items-center justify-center shrink-0">
+          L
         </div>
-        <div class="mt-1.5 flex items-baseline justify-between gap-1">
-          <p id="kpiTotalAlmacen" class="text-2xl font-extrabold text-white">0</p>
-          <span id="kpiTotalLocal" class="text-[11px] text-slate-400 truncate">de 0 en local</span>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-slate-200 truncate">Operación Almacén</div>
+          <div class="text-[10px] text-slate-400 truncate">Respaldo JSON y nube</div>
         </div>
       </div>
 
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Mapeados en Almacén</span>
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        </div>
-        <div class="mt-1.5 flex items-baseline justify-between">
-          <p id="kpiMapeados" class="text-2xl font-extrabold text-emerald-400">0</p>
-          <span id="kpiPorcentaje" class="text-xs font-semibold text-emerald-300/80">0%</span>
-        </div>
-        <div class="mt-2 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-          <div id="kpiProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
+      <button type="button" onclick="openResetConfirm()" title="Respaldo JSON PC/Móvil y opciones"
+        class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
 
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Stock Físico Almacén</span>
-          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-        </div>
-        <div class="mt-1.5 flex items-baseline justify-between gap-1">
-          <p id="kpiStockFisico" class="text-2xl font-extrabold text-amber-400">0</p>
-          <span id="kpiPendientes" class="text-[11px] text-slate-400 truncate">0 pend.</span>
-        </div>
-      </div>
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR PRINCIPAL DERECHO                                          -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 min-w-0 flex flex-col">
 
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Con Quiebre / Piso</span>
-          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-        </div>
-        <div class="mt-1.5 flex items-baseline justify-between gap-1">
-          <p id="kpiQuiebres" class="text-2xl font-extrabold text-cyan-400">0</p>
-          <span id="kpiUndsPiso" class="text-[11px] text-cyan-300/80 truncate">0 unds resto</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Selector Rápido de Pestañas + Alcance ERP -->
-    <section class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-900/70 border border-slate-800/90 rounded-2xl p-2">
-      <div class="flex items-center gap-1.5 overflow-x-auto">
-        <button id="quickTabMapeo" type="button" onclick="selectMenuView('mapeo')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition">
-          Mapeo
-        </button>
-        <button id="quickTabInventario" type="button" onclick="selectMenuView('inventario_almacen')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition flex items-center gap-1.5">
-          <span>Almacén Inventario</span>
-          <span id="quickBadgeInventario" class="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-800 text-emerald-300 border border-slate-700">0</span>
-        </button>
-        <button id="quickTabRotacion" type="button" onclick="selectMenuView('rotacion')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition flex items-center gap-1.5">
-          <span>Rotación / Antigüedad</span>
-        </button>
-      </div>
-
-      <!-- Alcance ERP (en Mapeo) -->
-      <div id="scopeWrapper" class="flex items-center gap-2 px-2">
-        <span class="text-xs text-slate-400">Base ERP:</span>
-        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
-          <button id="scopeAlmacenBtn" type="button" onclick="setScope('almacen')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition">
-            Almacén Principal
+    <!-- Barra Superior Compacta -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Botón para abrir menú en móvil o reabrir cuando se oculta en PC -->
+          <button id="reopenSidebarBtn" type="button" onclick="toggleSidebar()" aria-label="Abrir menú"
+            class="inline-flex items-center justify-center p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-white transition shrink-0">
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
           </button>
-          <button id="scopeTodosBtn" type="button" onclick="setScope('todos')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
-            Todos los SKUs
+
+          <div class="min-w-0">
+            <h1 id="currentViewTitle" class="text-sm sm:text-base font-bold tracking-tight text-white truncate">Mapeo</h1>
+            <p id="headerSubtitle" class="text-[11px] text-slate-400 truncate">Mapeo inicial y cálculo automático de quiebre vs. ERP</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="mobileCloudStatusBadge" onclick="forceCloudPush()"
+            class="cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Nube...
+          </span>
+          <button type="button" onclick="openHistoryModal()" title="Historial de movimientos"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700/80 text-xs font-bold transition">
+            <span>🕒</span>
+            <span id="headerHistoryBadge">0</span>
           </button>
         </div>
       </div>
-    </section>
+    </header>
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 1: MAPEO                                                        -->
-    <!-- ===================================================================== -->
-    <div id="viewMapeo" class="space-y-3">
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
 
-      <!-- Barra de Filtros en Tiempo Real (Mapeo) -->
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-3">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-          <div class="md:col-span-5 relative">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
-            </svg>
-            <input id="searchInput" type="text" placeholder="Buscar por SKU, código de barras o producto..."
-              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
-            <button id="clearSearchBtn" type="button" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">✕</button>
+      <!-- KPIs en Tiempo Real -->
+      <section id="kpiSection" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">SKUs Almacén ERP</span>
+            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
           </div>
-
-          <div class="md:col-span-7 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-            <button type="button" data-status="all" onclick="setStatusFilter('all')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
-              Todos
-            </button>
-            <button type="button" data-status="pending" onclick="setStatusFilter('pending')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-              Pendientes
-            </button>
-            <button type="button" data-status="mapped" onclick="setStatusFilter('mapped')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-              Mapeados
-            </button>
-            <button type="button" data-status="quiebre" onclick="setStatusFilter('quiebre')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-              Con quiebre
-            </button>
-            <button type="button" data-status="zero_almacen" onclick="setStatusFilter('zero_almacen')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-              Sin stock en almacén
-            </button>
+          <div class="mt-1.5 flex items-baseline justify-between gap-1">
+            <p id="kpiTotalAlmacen" class="text-2xl font-extrabold text-white">0</p>
+            <span id="kpiTotalLocal" class="text-[11px] text-slate-400 truncate">de 0 en local</span>
           </div>
         </div>
 
-        <!-- Zonas Directas (Mapeo) -->
-        <div class="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto pb-1">
-          <span class="text-xs font-semibold text-slate-400 mr-1 shrink-0">Zona:</span>
-          <button type="button" data-zone="ALL" onclick="setZoneFilter('ALL')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white transition">Todas</button>
-          <button type="button" data-zone="A" onclick="setZoneFilter('A')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">A</button>
-          <button type="button" data-zone="B" onclick="setZoneFilter('B')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">B</button>
-          <button type="button" data-zone="C" onclick="setZoneFilter('C')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">C</button>
-          <button type="button" data-zone="D" onclick="setZoneFilter('D')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">D</button>
-          <button type="button" data-zone="E" onclick="setZoneFilter('E')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">E</button>
-          <button type="button" data-zone="F" onclick="setZoneFilter('F')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">F</button>
-          <button type="button" data-zone="G" onclick="setZoneFilter('G')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">G</button>
-          <button type="button" data-zone="H" onclick="setZoneFilter('H')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">H</button>
-          <button type="button" data-zone="Nivel 1" onclick="setZoneFilter('Nivel 1')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 1</button>
-          <button type="button" data-zone="Nivel 2" onclick="setZoneFilter('Nivel 2')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 2</button>
-          <button type="button" data-zone="UNASSIGNED" onclick="setZoneFilter('UNASSIGNED')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700 transition">Sin zona</button>
-        </div>
-      </div>
-
-      <!-- Contador de resultados filtrados -->
-      <div class="flex items-center justify-between px-1 text-xs text-slate-400">
-        <span id="filterSummaryText">Mostrando 0 productos</span>
-        <span id="activeZoneHint" class="text-cyan-400 font-semibold hidden"></span>
-      </div>
-
-      <!-- Listado de Mapeo -->
-      <div id="itemsContainer" class="space-y-2.5"></div>
-
-      <!-- Paginación -->
-      <div id="paginationBar" class="hidden flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3">
-        <button id="prevPageBtn" type="button" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">
-          ← Anterior
-        </button>
-        <span id="pageIndicator" class="text-xs text-slate-300 font-medium">Página 1 de 1</span>
-        <button id="nextPageBtn" type="button" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">
-          Siguiente →
-        </button>
-      </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- VISTA 2: ALMACÉN INVENTARIO (LIMPIO SIN DATA ERP NI QUIEBRE)          -->
-    <!-- ===================================================================== -->
-    <div id="viewInventarioAlmacen" class="hidden space-y-4">
-
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-white">Almacén Inventario (Stock Físico por Zona)</h2>
-            <p class="text-xs text-slate-400">Vista operativa limpia. Filtra por zona o SKU y pulsa <strong class="text-emerald-300">Editar</strong> para descontar cajas o sueltas.</p>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Mapeados en Almacén</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           </div>
-          <div class="flex items-center gap-2">
-            <span id="invTotalUnitsBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              0 unds físicas
-            </span>
-            <button type="button" onclick="openHistoryModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">
-              Historial (<span id="invHistoryCount">0</span>)
-            </button>
+          <div class="mt-1.5 flex items-baseline justify-between">
+            <p id="kpiMapeados" class="text-2xl font-extrabold text-emerald-400">0</p>
+            <span id="kpiPorcentaje" class="text-xs font-semibold text-emerald-300/80">0%</span>
+          </div>
+          <div class="mt-2 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div id="kpiProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
         </div>
 
-        <!-- Buscador + Filtro de Zonas en Tiempo Real -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800/80">
-          <div class="md:col-span-5 relative">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
-            </svg>
-            <input id="invSearchInput" type="text" placeholder="Filtrar en Almacén Inventario por SKU o producto..."
-              class="w-full pl-10 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition" />
-            <button id="clearInvSearchBtn" type="button" onclick="clearInvSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">✕</button>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Stock Físico Almacén</span>
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
           </div>
-
-          <div class="md:col-span-7 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-            <button type="button" data-inv-zone="ALL" onclick="setInvZoneFilter('ALL')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition">Todas</button>
-            <button type="button" data-inv-zone="A" onclick="setInvZoneFilter('A')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">A</button>
-            <button type="button" data-inv-zone="B" onclick="setInvZoneFilter('B')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">B</button>
-            <button type="button" data-inv-zone="C" onclick="setInvZoneFilter('C')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">C</button>
-            <button type="button" data-inv-zone="D" onclick="setInvZoneFilter('D')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">D</button>
-            <button type="button" data-inv-zone="E" onclick="setInvZoneFilter('E')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">E</button>
-            <button type="button" data-inv-zone="F" onclick="setInvZoneFilter('F')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">F</button>
-            <button type="button" data-inv-zone="G" onclick="setInvZoneFilter('G')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">G</button>
-            <button type="button" data-inv-zone="H" onclick="setInvZoneFilter('H')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">H</button>
-            <button type="button" data-inv-zone="Nivel 1" onclick="setInvZoneFilter('Nivel 1')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 1</button>
-            <button type="button" data-inv-zone="Nivel 2" onclick="setInvZoneFilter('Nivel 2')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 2</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tarjetas de Stock Activo en Almacén -->
-      <div id="invStockContainer" class="space-y-2.5"></div>
-
-      <!-- Resumen Rápido por Zona -->
-      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Resumen Rápido por Zona</span>
-          <span class="text-[11px] text-slate-400">Toca una zona para filtrar</span>
-        </div>
-        <div id="zonesSummaryStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
-      </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- VISTA 3: ROTACIÓN / ANTIGÜEDAD                                        -->
-    <!-- ===================================================================== -->
-    <div id="viewRotacion" class="hidden space-y-3">
-
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-white">Rotación y Antigüedad de Mercadería</h2>
-            <p class="text-xs text-slate-400">Compara <strong class="text-amber-300">Fecha Ingreso ERP</strong> vs. <strong class="text-cyan-300">Fecha Mapeo</strong> y cuánto bajó el stock entre actualizaciones de Excel.</p>
-          </div>
-          <div class="flex items-center gap-1.5 text-[11px] font-bold">
-            <span class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0–30d Fresco</span>
-            <span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">31–90d Medio</span>
-            <span class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">+90d Antiguo</span>
+          <div class="mt-1.5 flex items-baseline justify-between gap-1">
+            <p id="kpiStockFisico" class="text-2xl font-extrabold text-amber-400">0</p>
+            <span id="kpiPendientes" class="text-[11px] text-slate-400 truncate">0 pend.</span>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800/80">
-          <div class="md:col-span-4 relative">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
-            </svg>
-            <input id="rotSearchInput" type="text" placeholder="Buscar SKU o producto..."
-              class="w-full pl-10 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition" />
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Con Quiebre / Piso</span>
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          </div>
+          <div class="mt-1.5 flex items-baseline justify-between gap-1">
+            <p id="kpiQuiebres" class="text-2xl font-extrabold text-cyan-400">0</p>
+            <span id="kpiUndsPiso" class="text-[11px] text-cyan-300/80 truncate">0 unds resto</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- VISTA 1: MAPEO                                                        -->
+      <!-- ===================================================================== -->
+      <div id="viewMapeo" class="space-y-3">
+
+        <!-- Barra de Filtros en Tiempo Real (Mapeo) -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+            <div class="md:col-span-5 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+              </svg>
+              <input id="searchInput" type="text" placeholder="Buscar por SKU, código de barras o producto..."
+                class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
+              <button id="clearSearchBtn" type="button" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">✕</button>
+            </div>
+
+            <div class="md:col-span-7 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+              <button type="button" data-status="all" onclick="setStatusFilter('all')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
+                Todos
+              </button>
+              <button type="button" data-status="pending" onclick="setStatusFilter('pending')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Pendientes
+              </button>
+              <button type="button" data-status="mapped" onclick="setStatusFilter('mapped')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Mapeados
+              </button>
+              <button type="button" data-status="quiebre" onclick="setStatusFilter('quiebre')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Con quiebre
+              </button>
+              <button type="button" data-status="zero_almacen" onclick="setStatusFilter('zero_almacen')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Sin stock en almacén
+              </button>
+            </div>
           </div>
 
-          <div class="md:col-span-5 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-            <button type="button" data-rot-age="ALL" onclick="setRotAgeFilter('ALL')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition">Todos</button>
-            <button type="button" data-rot-age="OLD90" onclick="setRotAgeFilter('OLD90')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-rose-300 hover:bg-slate-700 transition">+90 días</button>
-            <button type="button" data-rot-age="MID30" onclick="setRotAgeFilter('MID30')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700 transition">31–90 días</button>
-            <button type="button" data-rot-age="FRESH" onclick="setRotAgeFilter('FRESH')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-emerald-300 hover:bg-slate-700 transition">0–30 días</button>
-            <button type="button" data-rot-age="SOLD" onclick="setRotAgeFilter('SOLD')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 hover:bg-slate-700 transition">Con venta ERP</button>
+          <!-- Zonas Directas (Mapeo) -->
+          <div class="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto pb-1">
+            <span class="text-xs font-semibold text-slate-400 mr-1 shrink-0">Zona:</span>
+            <button type="button" data-zone="ALL" onclick="setZoneFilter('ALL')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white transition">Todas</button>
+            <button type="button" data-zone="A" onclick="setZoneFilter('A')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">A</button>
+            <button type="button" data-zone="B" onclick="setZoneFilter('B')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">B</button>
+            <button type="button" data-zone="C" onclick="setZoneFilter('C')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">C</button>
+            <button type="button" data-zone="D" onclick="setZoneFilter('D')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">D</button>
+            <button type="button" data-zone="E" onclick="setZoneFilter('E')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">E</button>
+            <button type="button" data-zone="F" onclick="setZoneFilter('F')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">F</button>
+            <button type="button" data-zone="G" onclick="setZoneFilter('G')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">G</button>
+            <button type="button" data-zone="H" onclick="setZoneFilter('H')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">H</button>
+            <button type="button" data-zone="Nivel 1" onclick="setZoneFilter('Nivel 1')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 1</button>
+            <button type="button" data-zone="Nivel 2" onclick="setZoneFilter('Nivel 2')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 2</button>
+            <button type="button" data-zone="UNASSIGNED" onclick="setZoneFilter('UNASSIGNED')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700 transition">Sin zona</button>
           </div>
+        </div>
 
-          <div class="md:col-span-3">
-            <select id="rotSortSelect" onchange="setRotSort(this.value)"
-              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-amber-500">
-              <option value="oldest">Orden: Más antiguos primero</option>
-              <option value="most_sold">Orden: Mayor venta / rotación</option>
-              <option value="least_sold">Orden: Menor rotación (estancados)</option>
-              <option value="most_almacen">Orden: Mayor stock en almacén</option>
-            </select>
-          </div>
+        <!-- Contador de resultados filtrados -->
+        <div class="flex items-center justify-between px-1 text-xs text-slate-400">
+          <span id="filterSummaryText">Mostrando 0 productos</span>
+          <span id="activeZoneHint" class="text-cyan-400 font-semibold hidden"></span>
+        </div>
+
+        <!-- Listado de Mapeo -->
+        <div id="itemsContainer" class="space-y-2.5"></div>
+
+        <!-- Paginación -->
+        <div id="paginationBar" class="hidden flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3">
+          <button id="prevPageBtn" type="button" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">
+            ← Anterior
+          </button>
+          <span id="pageIndicator" class="text-xs text-slate-300 font-medium">Página 1 de 1</span>
+          <button id="nextPageBtn" type="button" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">
+            Siguiente →
+          </button>
         </div>
       </div>
 
-      <div id="rotListContainer" class="space-y-2.5"></div>
-    </div>
+      <!-- ===================================================================== -->
+      <!-- VISTA 2: ALMACÉN INVENTARIO (LIMPIO SIN DATA ERP NI QUIEBRE)          -->
+      <!-- ===================================================================== -->
+      <div id="viewInventarioAlmacen" class="hidden space-y-4">
 
-  </main>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Almacén Inventario (Stock Físico por Zona)</h2>
+              <p class="text-xs text-slate-400">Vista operativa limpia. Filtra por zona o SKU y pulsa <strong class="text-emerald-300">Editar</strong> para descontar cajas o sueltas.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="invTotalUnitsBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                0 unds físicas
+              </span>
+              <button type="button" onclick="openHistoryModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">
+                Historial (<span id="invHistoryCount">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <!-- Buscador + Filtro de Zonas en Tiempo Real -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800/80">
+            <div class="md:col-span-5 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+              </svg>
+              <input id="invSearchInput" type="text" placeholder="Filtrar en Almacén Inventario por SKU o producto..."
+                class="w-full pl-10 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition" />
+              <button id="clearInvSearchBtn" type="button" onclick="clearInvSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">✕</button>
+            </div>
+
+            <div class="md:col-span-7 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+              <button type="button" data-inv-zone="ALL" onclick="setInvZoneFilter('ALL')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition">Todas</button>
+              <button type="button" data-inv-zone="A" onclick="setInvZoneFilter('A')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">A</button>
+              <button type="button" data-inv-zone="B" onclick="setInvZoneFilter('B')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">B</button>
+              <button type="button" data-inv-zone="C" onclick="setInvZoneFilter('C')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">C</button>
+              <button type="button" data-inv-zone="D" onclick="setInvZoneFilter('D')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">D</button>
+              <button type="button" data-inv-zone="E" onclick="setInvZoneFilter('E')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">E</button>
+              <button type="button" data-inv-zone="F" onclick="setInvZoneFilter('F')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">F</button>
+              <button type="button" data-inv-zone="G" onclick="setInvZoneFilter('G')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">G</button>
+              <button type="button" data-inv-zone="H" onclick="setInvZoneFilter('H')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">H</button>
+              <button type="button" data-inv-zone="Nivel 1" onclick="setInvZoneFilter('Nivel 1')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 1</button>
+              <button type="button" data-inv-zone="Nivel 2" onclick="setInvZoneFilter('Nivel 2')" class="inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Nivel 2</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjetas de Stock Activo en Almacén -->
+        <div id="invStockContainer" class="space-y-2.5"></div>
+
+        <!-- Resumen Rápido por Zona -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Resumen Rápido por Zona</span>
+            <span class="text-[11px] text-slate-400">Toca una zona para filtrar</span>
+          </div>
+          <div id="zonesSummaryStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- VISTA 3: ROTACIÓN / ANTIGÜEDAD                                        -->
+      <!-- ===================================================================== -->
+      <div id="viewRotacion" class="hidden space-y-3">
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Rotación y Antigüedad de Mercadería</h2>
+              <p class="text-xs text-slate-400">Compara <strong class="text-amber-300">Fecha Ingreso ERP</strong> vs. <strong class="text-cyan-300">Fecha Mapeo</strong> y cuánto bajó el stock entre actualizaciones de Excel.</p>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-bold">
+              <span class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0–30d Fresco</span>
+              <span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">31–90d Medio</span>
+              <span class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">+90d Antiguo</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800/80">
+            <div class="md:col-span-4 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+              </svg>
+              <input id="rotSearchInput" type="text" placeholder="Buscar SKU o producto..."
+                class="w-full pl-10 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition" />
+            </div>
+
+            <div class="md:col-span-5 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+              <button type="button" data-rot-age="ALL" onclick="setRotAgeFilter('ALL')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition">Todos</button>
+              <button type="button" data-rot-age="OLD90" onclick="setRotAgeFilter('OLD90')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-rose-300 hover:bg-slate-700 transition">+90 días</button>
+              <button type="button" data-rot-age="MID30" onclick="setRotAgeFilter('MID30')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700 transition">31–90 días</button>
+              <button type="button" data-rot-age="FRESH" onclick="setRotAgeFilter('FRESH')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-emerald-300 hover:bg-slate-700 transition">0–30 días</button>
+              <button type="button" data-rot-age="SOLD" onclick="setRotAgeFilter('SOLD')" class="rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-cyan-300 hover:bg-slate-700 transition">Con venta ERP</button>
+            </div>
+
+            <div class="md:col-span-3">
+              <select id="rotSortSelect" onchange="setRotSort(this.value)"
+                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-amber-500">
+                <option value="oldest">Orden: Más antiguos primero</option>
+                <option value="most_sold">Orden: Mayor venta / rotación</option>
+                <option value="least_sold">Orden: Menor rotación (estancados)</option>
+                <option value="most_almacen">Orden: Mayor stock en almacén</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="rotListContainer" class="space-y-2.5"></div>
+      </div>
+
+    </main>
+  </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL COMPACTO LADO A LADO: FOTO | CANTIDAD · UND X CJ / SUELTAS · ZONA -->
+  <!-- MODAL CENTRADO EN MÓVIL Y PC + ADAPTADO AL TECLADO VIRTUAL            -->
   <!-- ===================================================================== -->
-  <div id="mapModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700/90 w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+  <div id="mapModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div id="mapModalCard" class="bg-slate-900 border border-slate-700/90 w-full sm:max-w-xl rounded-3xl shadow-2xl max-h-[85dvh] flex flex-col overflow-hidden my-auto">
 
       <!-- Cabecera compacta -->
-      <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0 flex items-center gap-2">
           <span id="modalSku" class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono text-xs font-bold shrink-0">SKU</span>
           <h3 id="modalProduct" class="text-xs sm:text-sm font-bold text-white truncate">Producto</h3>
@@ -497,8 +493,8 @@
         </div>
       </div>
 
-      <!-- Cuerpo ultra compacto sin scroll innecesario -->
-      <div class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
+      <!-- Cuerpo scrollable para que nunca quede oculto tras el teclado -->
+      <div id="modalBodyScroll" class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
 
         <!-- BLOQUE PRINCIPAL LADO A LADO: [ FOTO ] | [ 2x2: CANTIDAD - UND POR CAJA / SUELTAS - ZONA ] -->
         <div id="modalPrimarySplit"
@@ -508,11 +504,11 @@
           class="grid grid-cols-12 gap-2.5 p-2.5 rounded-2xl bg-slate-950/90 border border-slate-800 transition-colors">
 
           <!-- Columna Izquierda: FOTO -->
-          <div class="col-span-4 sm:col-span-4 flex flex-col gap-1.5">
+          <div class="col-span-4 flex flex-col gap-1.5">
             <div id="modalPhotoPreviewWrap"
-              class="relative w-full h-32 sm:h-36 rounded-xl bg-slate-900 border-2 border-dashed border-slate-700 hover:border-indigo-400 flex flex-col items-center justify-center overflow-hidden transition">
+              class="relative w-full h-28 sm:h-36 rounded-xl bg-slate-900 border-2 border-dashed border-slate-700 hover:border-indigo-400 flex flex-col items-center justify-center overflow-hidden transition">
               <div id="modalPhotoPlaceholder" class="flex flex-col items-center justify-center text-center px-1.5 pointer-events-none">
-                <span class="text-2xl">📷</span>
+                <span class="text-xl sm:text-2xl">📷</span>
                 <span class="text-[10px] font-semibold text-slate-400 mt-1 leading-tight">Arrastra o sube foto</span>
               </div>
               <img id="modalPhotoImg" src="" alt="Foto SKU" onclick="openPhotoLightbox(this.src)" class="hidden w-full h-full object-cover cursor-zoom-in" />
@@ -530,10 +526,10 @@
           </div>
 
           <!-- Columna Derecha: Cuadrícula 2x2 de Ubicación #1 -->
-          <div id="modalFirstZoneSlot" class="col-span-8 sm:col-span-8 flex flex-col justify-between"></div>
+          <div id="modalFirstZoneSlot" class="col-span-8 flex flex-col justify-between"></div>
         </div>
 
-        <!-- Zonas adicionales (si el SKU está en 2+ zonas, cada una aparece en su propio apartado compacto) -->
+        <!-- Zonas adicionales -->
         <div id="modalExtraZonesContainer" class="space-y-2"></div>
 
         <datalist id="zonePredictiveList">
@@ -565,7 +561,7 @@
       </div>
 
       <!-- Footer compacto -->
-      <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2">
+      <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5">
           <button id="btnConfirmZero" type="button" onclick="confirmZeroInAlmacen()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition">
             0 en Alm.
@@ -617,8 +613,8 @@
   </div>
 
   <!-- MODAL DE HISTORIAL DE MOVIMIENTOS -->
-  <div id="historyModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+  <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full sm:max-w-3xl rounded-3xl shadow-2xl max-h-[85dvh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold text-white">Historial de Movimientos de Almacén</h3>
@@ -703,19 +699,19 @@
       const desktopBadge = document.getElementById('cloudStatusBadge');
       const mobileBadge = document.getElementById('mobileCloudStatusBadge');
 
-      let cls = 'cursor-pointer text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 transition';
-      let mobileCls = 'sm:hidden cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      let cls = 'text-[11px] font-bold text-amber-300';
+      let mobileCls = 'cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30';
 
       if (tone === 'ok') {
-        cls = 'cursor-pointer text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition';
-        mobileCls = 'sm:hidden cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        cls = 'text-[11px] font-bold text-emerald-300';
+        mobileCls = 'cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
       } else if (tone === 'error') {
-        cls = 'cursor-pointer text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 transition';
-        mobileCls = 'sm:hidden cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        cls = 'text-[11px] font-bold text-rose-300';
+        mobileCls = 'cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30';
       }
 
       if (desktopBadge) {
-        desktopBadge.textContent = statusText;
+        desktopBadge.textContent = statusText.replace('Nube: ', '');
         desktopBadge.className = cls;
       }
       if (mobileBadge) {
@@ -744,7 +740,6 @@
           updatedAt: Date.now()
         };
 
-        // Evitar superar el límite de 1 MB por documento de Firestore si hay muchas fotos
         const approxBytes = new Blob([JSON.stringify(payload)]).size;
         if (approxBytes > 950000) {
           setCloudBadge('Nube: Datos muy pesados', 'error');
@@ -777,7 +772,7 @@
     }
 
     function forceCloudPush() {
-      closeMainMenu();
+      closeSidebarOnMobile();
       pushStateToCloud(true);
     }
 
@@ -801,7 +796,6 @@
           const remote = docSnap.data() || {};
           const remoteUpdatedAt = Number(remote.updatedAt) || 0;
 
-          // Ignorar eco de nuestra propia escritura reciente
           if (remoteUpdatedAt > 0 && remoteUpdatedAt <= lastCloudSavedAt + 1000) {
             setCloudBadge('Nube: Sincronizado', 'ok');
             return;
@@ -842,15 +836,15 @@
 
     let appState = {
       sede: 'COMAS',
-      items: [],      // { sku, barcode, product, provider, erpAlmacen, erpP1, erpP2, erpP3, erpRec, erpMerma, erpTotal, erpInitialTotal, erpEntryDate }
-      mappings: {},   // { [sku]: { status, mappedDate, entries: [{ zone, boxes, perBox, loose }] } }
-      photos: {},     // { [sku]: dataUrl }
-      history: []     // [{ id, timestamp, sku, product, zonesText, beforeUnits, afterUnits, diffUnits, type }]
+      items: [],
+      mappings: {},
+      photos: {},
+      history: []
     };
 
     let uiState = {
-      view: 'mapeo',          // 'mapeo' | 'inventario_almacen' | 'rotacion'
-      scope: 'almacen',       // 'almacen' | 'todos'
+      view: 'mapeo',
+      scope: 'todos',
       search: '',
       status: 'all',
       zone: 'ALL',
@@ -864,8 +858,101 @@
       modalSourceView: 'mapeo',
       modalEntries: [],
       modalPhotoDataUrl: null,
-      pendingImportData: null
+      pendingImportData: null,
+      sidebarCollapsedDesktop: false
     };
+
+    // =========================================================================
+    // MENÚ LATERAL IZQUIERDO RETRÁCTIL
+    // =========================================================================
+    function isDesktop() {
+      return window.innerWidth >= 1024;
+    }
+
+    function applySidebarState() {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+
+      if (isDesktop()) {
+        backdrop.classList.add('hidden');
+        if (uiState.sidebarCollapsedDesktop) {
+          sidebar.classList.add('lg:hidden');
+          sidebar.classList.remove('lg:flex');
+        } else {
+          sidebar.classList.remove('lg:hidden');
+          sidebar.classList.add('lg:flex');
+        }
+      } else {
+        sidebar.classList.remove('lg:hidden');
+      }
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+
+      if (isDesktop()) {
+        uiState.sidebarCollapsedDesktop = !uiState.sidebarCollapsedDesktop;
+        applySidebarState();
+      } else {
+        const isClosed = sidebar.classList.contains('-translate-x-full');
+        if (isClosed) {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+      }
+    }
+
+    function closeSidebar() {
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+    }
+
+    function closeSidebarOnMobile() {
+      if (!isDesktop()) {
+        closeSidebar();
+      }
+    }
+
+    window.addEventListener('resize', applySidebarState);
+
+    // =========================================================================
+    // AJUSTE DE MODAL CUANDO SE ABRE EL TECLADO EN MÓVIL
+    // =========================================================================
+    function syncModalToViewport() {
+      const modal = document.getElementById('mapModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+
+      const vv = window.visualViewport;
+      if (vv) {
+        modal.style.height = `${vv.height}px`;
+        modal.style.top = `${vv.offsetTop}px`;
+      } else {
+        modal.style.height = '100dvh';
+        modal.style.top = '0px';
+      }
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncModalToViewport);
+      window.visualViewport.addEventListener('scroll', syncModalToViewport);
+    }
+
+    document.addEventListener('focusin', (e) => {
+      if (!uiState.activeSku) return;
+      const target = e.target;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT')) {
+        setTimeout(() => {
+          syncModalToViewport();
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 180);
+      }
+    });
 
     // =========================================================================
     // DATOS DE MUESTRA INICIALES
@@ -1245,7 +1332,10 @@
     // =========================================================================
     // IMPORTACIÓN Y ACTUALIZACIÓN INCREMENTAL DE EXCEL DEL ERP (SheetJS)
     // =========================================================================
-    document.getElementById('excelInput').addEventListener('change', handleExcelUpload);
+    document.getElementById('excelInput').addEventListener('change', (e) => {
+      closeSidebarOnMobile();
+      handleExcelUpload(e);
+    });
 
     function parseExcelDateCell(rawVal) {
       if (rawVal === null || rawVal === undefined || rawVal === '') return '';
@@ -1532,10 +1622,6 @@
       const q = uiState.search.trim().toLowerCase();
 
       return appState.items.filter(item => {
-        if (uiState.scope === 'almacen' && item.erpAlmacen <= 0) {
-          return false;
-        }
-
         if (q) {
           const matchSku = item.sku.toLowerCase().includes(q);
           const matchBarcode = item.barcode.toLowerCase().includes(q);
@@ -1612,7 +1698,6 @@
       const oldCount = appState.items.filter(i => getDaysSince(i.erpEntryDate) > 90).length;
 
       document.getElementById('menuCountAlmacen').textContent = mappedSkusCount.toLocaleString();
-      document.getElementById('quickBadgeInventario').textContent = mappedSkusCount.toLocaleString();
       document.getElementById('menuCountHistory').textContent = historyCount.toLocaleString();
       document.getElementById('headerHistoryBadge').textContent = historyCount.toLocaleString();
       document.getElementById('invHistoryCount').textContent = historyCount.toLocaleString();
@@ -1622,11 +1707,13 @@
       const isInv = uiState.view === 'inventario_almacen';
       const isRot = uiState.view === 'rotacion';
 
-      document.getElementById('currentMenuLabel').textContent = isMapeo
+      const activeTitle = isMapeo
         ? 'Mapeo'
         : isInv
           ? 'Almacén Inventario'
           : 'Rotación / Antigüedad';
+
+      document.getElementById('currentViewTitle').textContent = activeTitle;
 
       document.getElementById('headerSubtitle').textContent = isMapeo
         ? 'Mapeo inicial y cálculo automático de quiebre vs. ERP'
@@ -1637,25 +1724,19 @@
       document.getElementById('viewMapeo').classList.toggle('hidden', !isMapeo);
       document.getElementById('viewInventarioAlmacen').classList.toggle('hidden', !isInv);
       document.getElementById('viewRotacion').classList.toggle('hidden', !isRot);
-      document.getElementById('scopeWrapper').classList.toggle('hidden', !isMapeo);
       document.getElementById('kpiSection').classList.toggle('hidden', isInv);
 
-      document.getElementById('quickTabMapeo').className = isMapeo
-        ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition'
-        : 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition';
+      const activeBtnCls = 'w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-bold bg-indigo-600/20 text-indigo-200 border border-indigo-500/30 transition';
+      const idleBtnCls = 'w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-900 border border-transparent transition';
 
-      document.getElementById('quickTabInventario').className = isInv
-        ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow transition flex items-center gap-1.5'
-        : 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition flex items-center gap-1.5';
-
-      document.getElementById('quickTabRotacion').className = isRot
-        ? 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 text-white shadow transition flex items-center gap-1.5'
-        : 'shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition flex items-center gap-1.5';
+      document.getElementById('navBtnMapeo').className = isMapeo ? activeBtnCls : idleBtnCls;
+      document.getElementById('navBtnInventario').className = isInv ? activeBtnCls : idleBtnCls;
+      document.getElementById('navBtnRotacion').className = isRot ? activeBtnCls : idleBtnCls;
     }
 
     function renderKPIs() {
       const almacenErpItems = appState.items.filter(i => i.erpAlmacen > 0);
-      const baseList = uiState.scope === 'almacen' ? almacenErpItems : appState.items;
+      const baseList = appState.items;
 
       let mappedInScope = 0;
       let quiebreCount = 0;
@@ -1693,7 +1774,7 @@
     }
 
     // =========================================================================
-    // RENDERIZADO VISTA 1: MAPEO (DATA ERP + RESULTADO FÍSICO Y QUIEBRE RESALTADOS)
+    // RENDERIZADO VISTA 1: MAPEO
     // =========================================================================
     function renderMapeoList() {
       const filtered = getFilteredMapeoItems();
@@ -1847,7 +1928,7 @@
     }
 
     // =========================================================================
-    // RENDERIZADO VISTA 2: ALMACÉN INVENTARIO (SIN DATA ERP NI QUIEBRE)
+    // RENDERIZADO VISTA 2: ALMACÉN INVENTARIO
     // =========================================================================
     function renderInventarioAlmacen() {
       const list = getFilteredInventarioAlmacen();
@@ -2087,30 +2168,10 @@
     // =========================================================================
     // NAVEGACIÓN Y FILTROS EN TIEMPO REAL
     // =========================================================================
-    function toggleMainMenu() {
-      const dd = document.getElementById('mainMenuDropdown');
-      const btn = document.getElementById('mainMenuBtn');
-      const willOpen = dd.classList.contains('hidden');
-      dd.classList.toggle('hidden', !willOpen);
-      btn.setAttribute('aria-expanded', String(willOpen));
-    }
-
-    function closeMainMenu() {
-      document.getElementById('mainMenuDropdown').classList.add('hidden');
-      document.getElementById('mainMenuBtn').setAttribute('aria-expanded', 'false');
-    }
-
-    document.addEventListener('click', (e) => {
-      const wrapper = document.getElementById('mainMenuWrapper');
-      if (wrapper && !wrapper.contains(e.target)) {
-        closeMainMenu();
-      }
-    });
-
     function selectMenuView(viewName) {
       uiState.view = viewName;
       uiState.page = 1;
-      closeMainMenu();
+      closeSidebarOnMobile();
       renderAll();
     }
 
@@ -2165,18 +2226,6 @@
     function setRotSort(sortKey) {
       uiState.rotSort = sortKey;
       renderRotacionView();
-    }
-
-    function setScope(scope) {
-      uiState.scope = scope;
-      uiState.page = 1;
-      document.getElementById('scopeAlmacenBtn').className = scope === 'almacen'
-        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition'
-        : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
-      document.getElementById('scopeTodosBtn').className = scope === 'todos'
-        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition'
-        : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
-      renderAll();
     }
 
     function setStatusFilter(status) {
@@ -2258,12 +2307,15 @@
       const modal = document.getElementById('mapModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      syncModalToViewport();
     }
 
     function closeMapModal() {
       const modal = document.getElementById('mapModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      modal.style.height = '';
+      modal.style.top = '';
       uiState.activeSku = null;
     }
 
@@ -2646,7 +2698,7 @@
     // MODAL DE HISTORIAL DE MOVIMIENTOS
     // =========================================================================
     function openHistoryModal() {
-      closeMainMenu();
+      closeSidebarOnMobile();
       const container = document.getElementById('historyListContainer');
 
       if (!appState.history || appState.history.length === 0) {
@@ -2704,6 +2756,7 @@
     // EXPORTACIÓN A EXCEL (.XLSX)
     // =========================================================================
     function exportToExcel() {
+      closeSidebarOnMobile();
       if (!appState.items || appState.items.length === 0) {
         showToast('No hay datos para exportar', 'error');
         return;
@@ -2798,6 +2851,7 @@
     }
 
     function openResetConfirm() {
+      closeSidebarOnMobile();
       const modal = document.getElementById('resetModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2815,12 +2869,13 @@
         closeMapModal();
         closeHistoryModal();
         closeResetConfirm();
-        closeMainMenu();
+        closeSidebar();
         cancelPendingImport();
       }
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+      applySidebarState();
       if (!loadFromStorage()) {
         loadDemoData(false);
       } else {
