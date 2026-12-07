@@ -108,9 +108,9 @@
       </div>
 
       <!-- Estado nube -->
-      <div onclick="forceCloudPush()" title="Clic para forzar sincronización con Firebase"
+      <div onclick="forceCloudPush()" title="Clic para forzar sincronización con Firebase (control_almacen_v2)"
         class="cursor-pointer flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800/90 transition">
-        <span class="text-[11px] font-semibold text-slate-400">Firebase</span>
+        <span class="text-[11px] font-semibold text-slate-400">Firebase v2</span>
         <span id="cloudStatusBadge" class="text-[11px] font-bold text-amber-300">Conectando...</span>
       </div>
 
@@ -178,7 +178,7 @@
         </div>
         <div class="min-w-0">
           <div class="text-xs font-bold text-slate-200 truncate">Operación Almacén</div>
-          <div class="text-[10px] text-slate-400 truncate">Respaldo JSON y nube</div>
+          <div class="text-[10px] text-slate-400 truncate">Multi-dispositivo · v2</div>
         </div>
       </div>
 
@@ -640,7 +640,7 @@
         <button type="button" onclick="closeResetConfirm()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed">
-        Tus datos se sincronizan automáticamente en Firebase (<strong class="text-slate-200">systemlog1st</strong>) y además puedes descargar o cargar un respaldo .JSON cuando quieras.
+        Sincronización simultánea activa en Firebase (<strong class="text-slate-200">systemlog1st / control_almacen_v2</strong>). Cada SKU se guarda de forma independiente para que móvil y PC no se pisen entre sí.
       </p>
       <div class="space-y-2">
         <button type="button" onclick="exportBackupJson()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 border border-indigo-500/40 text-xs font-bold text-left flex items-center justify-between">
@@ -661,7 +661,7 @@
           <span>↺</span>
         </button>
         <button type="button" onclick="loadDemoData(true)" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold text-left flex items-center justify-between">
-          <span>Cargar muestra Comas</span>
+          <span>Cargar muestra Comas (solo local)</span>
           <span>★</span>
         </button>
       </div>
@@ -670,7 +670,8 @@
 
   <script>
     // =========================================================================
-    // CONFIGURACIÓN DE FIREBASE (systemlog1st)
+    // CONFIGURACIÓN DE FIREBASE (systemlog1st -> control_almacen_v2)
+    // ARQUITECTURA GRANULAR ANTI-COLISIÓN (MÓVIL + PC SIMULTÁNEO)
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyAf_VrzaXOyxnnF9oytD8SZXo1w69aL8HA",
@@ -681,16 +682,37 @@
       appId: "1:563070641447:web:81aae2473c6a7ce247b502"
     };
 
+    const CLOUD_COLLECTION = 'control_almacen_v2';
+    const CLOUD_META_DOC = 'meta_erp';
+    const CLOUD_MAPPINGS_SUBCOL = 'mappings';
+    const CLOUD_PHOTOS_SUBCOL = 'photos';
+    const CLOUD_HISTORY_SUBCOL = 'history';
+
+    const DEVICE_ID = (() => {
+      try {
+        let id = localStorage.getItem('almacen_device_id');
+        if (!id) {
+          id = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+          localStorage.setItem('almacen_device_id', id);
+        }
+        return id;
+      } catch (_) {
+        return 'dev_' + Math.random().toString(36).slice(2, 10);
+      }
+    })();
+
     let db = null;
-    let isApplyingRemoteSnapshot = false;
-    let cloudPushTimeout = null;
-    let lastCloudSavedAt = 0;
+    let isDemoActive = false;
+    let hasReceivedInitialCloud = false;
+    let activeCloudWrites = 0;
 
     try {
       if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
       }
       db = firebase.firestore();
+      // Habilitar caché persistente offline en Firestore si el navegador lo soporta
+      db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
     } catch (err) {
       console.error('Error inicializando Firebase:', err);
     }
@@ -710,119 +732,391 @@
         mobileCls = 'cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30';
       }
 
+      const cleanLabel = statusText.replace('Nube: ', '');
       if (desktopBadge) {
-        desktopBadge.textContent = statusText.replace('Nube: ', '');
+        desktopBadge.textContent = cleanLabel;
         desktopBadge.className = cls;
       }
       if (mobileBadge) {
-        mobileBadge.textContent = statusText.replace('Nube: ', '');
+        mobileBadge.textContent = cleanLabel;
         mobileBadge.className = mobileCls;
       }
     }
 
-    function getCloudDocRef() {
-      if (!db) return null;
-      return db.collection('control_almacen_state').doc('default');
+    function encodeDocId(rawId) {
+      // Escapa '/' u otros caracteres no válidos en IDs de documento Firestore
+      return encodeURIComponent(String(rawId || '').trim());
     }
 
-    async function pushStateToCloud(showSuccessToast = false) {
-      const ref = getCloudDocRef();
-      if (!ref || isApplyingRemoteSnapshot) return;
+    function getMetaDocRef() {
+      if (!db) return null;
+      return db.collection(CLOUD_COLLECTION).doc(CLOUD_META_DOC);
+    }
 
-      try {
-        setCloudBadge('Nube: Guardando...', 'warn');
-        const payload = {
-          sede: appState.sede || 'COMAS',
-          items: appState.items || [],
-          mappings: appState.mappings || {},
-          photos: appState.photos || {},
-          history: appState.history || [],
-          updatedAt: Date.now()
-        };
+    function getMappingsColRef() {
+      const meta = getMetaDocRef();
+      return meta ? meta.collection(CLOUD_MAPPINGS_SUBCOL) : null;
+    }
 
-        const approxBytes = new Blob([JSON.stringify(payload)]).size;
-        if (approxBytes > 950000) {
-          setCloudBadge('Nube: Datos muy pesados', 'error');
-          showToast('Los datos superan el límite de un documento en la nube (por fotos). Usa respaldo JSON.', 'error');
-          return;
-        }
+    function getPhotosColRef() {
+      const meta = getMetaDocRef();
+      return meta ? meta.collection(CLOUD_PHOTOS_SUBCOL) : null;
+    }
 
-        lastCloudSavedAt = payload.updatedAt;
-        await ref.set(payload, { merge: false });
-        setCloudBadge('Nube: Sincronizado', 'ok');
-        if (showSuccessToast) {
-          showToast('Estado subido a Firebase (systemlog1st)', 'success');
-        }
-      } catch (err) {
-        console.error('Error guardando en Firestore:', err);
-        setCloudBadge('Nube: Error / Reglas', 'error');
-        if (showSuccessToast) {
-          showToast('No se pudo subir a Firebase. Revisa las reglas de Firestore o tu red.', 'error');
-        }
+    function getHistoryColRef() {
+      const meta = getMetaDocRef();
+      return meta ? meta.collection(CLOUD_HISTORY_SUBCOL) : null;
+    }
+
+    function beginCloudWrite(label = 'Guardando...') {
+      activeCloudWrites++;
+      setCloudBadge(label, 'warn');
+    }
+
+    function endCloudWrite(ok = true, errMsg = '') {
+      activeCloudWrites = Math.max(0, activeCloudWrites - 1);
+      if (!ok) {
+        setCloudBadge(errMsg || 'Error / Reglas', 'error');
+      } else if (activeCloudWrites === 0) {
+        setCloudBadge('Sincronizado', 'ok');
       }
     }
 
-    function scheduleCloudPush() {
-      if (!db || isApplyingRemoteSnapshot) return;
-      clearTimeout(cloudPushTimeout);
-      setCloudBadge('Nube: Pendiente...', 'warn');
-      cloudPushTimeout = setTimeout(() => {
-        pushStateToCloud(false);
-      }, 450);
+    // Guarda SOLO la base ERP y sede (sin tocar mapeos ni fotos individuales)
+    async function cloudSaveMetaErp(showSuccessToast = false) {
+      const metaRef = getMetaDocRef();
+      if (!metaRef) return false;
+
+      const payload = {
+        sede: appState.sede || 'COMAS',
+        items: appState.items || [],
+        updatedAt: Date.now(),
+        updatedBy: DEVICE_ID
+      };
+
+      const bytes = new Blob([JSON.stringify(payload)]).size;
+      if (bytes > 950000) {
+        setCloudBadge('ERP excede 1MB', 'error');
+        showToast('El catálogo ERP supera 1 MB en Firestore. Divide el archivo o usa respaldo JSON.', 'error');
+        return false;
+      }
+
+      beginCloudWrite('Subiendo ERP...');
+      try {
+        await metaRef.set(payload, { merge: true });
+        endCloudWrite(true);
+        if (showSuccessToast) {
+          showToast('Catálogo ERP guardado en Firebase v2', 'success');
+        }
+        return true;
+      } catch (err) {
+        console.error('Error subiendo meta ERP:', err);
+        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al subir ERP');
+        if (showSuccessToast) {
+          showToast('No se pudo subir el ERP a Firebase. Revisa reglas o red.', 'error');
+        }
+        return false;
+      }
     }
 
-    function forceCloudPush() {
+    // Guarda o actualiza UN SOLO SKU mapeado (evita colisiones entre móvil y PC)
+    async function cloudSaveSingleMapping(sku, mappingObj) {
+      const col = getMappingsColRef();
+      if (!col || !sku) return false;
+
+      beginCloudWrite('Guardando SKU...');
+      try {
+        await col.doc(encodeDocId(sku)).set({
+          sku: sku,
+          status: mappingObj.status || 'mapped',
+          mappedDate: mappingObj.mappedDate || new Date().toISOString().slice(0, 10),
+          entries: Array.isArray(mappingObj.entries) ? mappingObj.entries : [],
+          updatedAt: Date.now(),
+          updatedBy: DEVICE_ID
+        }, { merge: false });
+        endCloudWrite(true);
+        return true;
+      } catch (err) {
+        console.error(`Error guardando mapeo de ${sku}:`, err);
+        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al guardar SKU');
+        showToast(`No se guardó ${sku} en Firebase (${err?.code || 'red/reglas'})`, 'error');
+        return false;
+      }
+    }
+
+    // Elimina UN SOLO SKU mapeado
+    async function cloudDeleteSingleMapping(sku) {
+      const col = getMappingsColRef();
+      if (!col || !sku) return false;
+
+      beginCloudWrite('Eliminando SKU...');
+      try {
+        await col.doc(encodeDocId(sku)).delete();
+        endCloudWrite(true);
+        return true;
+      } catch (err) {
+        console.error(`Error eliminando mapeo de ${sku}:`, err);
+        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al quitar SKU');
+        return false;
+      }
+    }
+
+    // Guarda o elimina la foto de UN SOLO SKU en su propio documento (1MB disponible por foto)
+    async function cloudSaveSinglePhoto(sku, dataUrl) {
+      const col = getPhotosColRef();
+      if (!col || !sku) return false;
+
+      beginCloudWrite('Subiendo foto...');
+      try {
+        if (dataUrl) {
+          const bytes = new Blob([dataUrl]).size;
+          if (bytes > 900000) {
+            endCloudWrite(false, 'Foto > 900KB');
+            showToast('La foto supera el límite de Firestore (900 KB).', 'error');
+            return false;
+          }
+          await col.doc(encodeDocId(sku)).set({
+            sku: sku,
+            dataUrl: dataUrl,
+            updatedAt: Date.now(),
+            updatedBy: DEVICE_ID
+          }, { merge: false });
+        } else {
+          await col.doc(encodeDocId(sku)).delete();
+        }
+        endCloudWrite(true);
+        return true;
+      } catch (err) {
+        console.error(`Error guardando foto de ${sku}:`, err);
+        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error foto');
+        showToast(`No se pudo sincronizar la foto de ${sku} en Firebase`, 'error');
+        return false;
+      }
+    }
+
+    // Agrega UN evento al historial compartido (nunca pisa movimientos del otro equipo)
+    async function cloudAppendHistoryEntry(entry) {
+      const col = getHistoryColRef();
+      if (!col || !entry || !entry.id) return false;
+
+      try {
+        await col.doc(encodeDocId(entry.id)).set({
+          ...entry,
+          createdAtMs: entry.createdAtMs || Date.now(),
+          updatedBy: DEVICE_ID
+        }, { merge: false });
+        return true;
+      } catch (err) {
+        console.error('Error guardando historial en Firestore:', err);
+        return false;
+      }
+    }
+
+    // Borra mapeos, fotos e historial en la nube (cuando se reinicia desde cero)
+    async function cloudClearWorkCollections() {
+      if (!db) return;
+      beginCloudWrite('Limpiando nube...');
+      try {
+        const subcols = [getMappingsColRef(), getPhotosColRef(), getHistoryColRef()];
+        for (const col of subcols) {
+          if (!col) continue;
+          const snap = await col.get();
+          if (snap.empty) continue;
+          const batch = db.batch();
+          snap.docs.forEach(d => batch.delete(d.ref));
+          await batch.commit();
+        }
+        endCloudWrite(true);
+      } catch (err) {
+        console.error('Error limpiando subcolecciones:', err);
+        endCloudWrite(false, 'Error limpiando');
+      }
+    }
+
+    // Forzar subida completa del estado actual (útil tras restaurar JSON o reintentar)
+    async function forceCloudPush() {
       closeSidebarOnMobile();
-      pushStateToCloud(true);
-    }
-
-    function subscribeToCloudState() {
-      const ref = getCloudDocRef();
-      if (!ref) {
-        setCloudBadge('Nube: Sin SDK', 'error');
+      if (!db) {
+        showToast('SDK de Firebase no disponible', 'error');
+        return;
+      }
+      if (isDemoActive) {
+        showToast('Estás viendo la muestra local. Importa tu Excel del ERP para subir datos reales.', 'info');
         return;
       }
 
-      ref.onSnapshot(
+      beginCloudWrite('Sincronizando todo...');
+      try {
+        const okMeta = await cloudSaveMetaErp(false);
+        if (!okMeta) return;
+
+        const mapCol = getMappingsColRef();
+        const photoCol = getPhotosColRef();
+        const histCol = getHistoryColRef();
+
+        const mapEntries = Object.entries(appState.mappings || {});
+        for (let i = 0; i < mapEntries.length; i += 400) {
+          const batch = db.batch();
+          mapEntries.slice(i, i + 400).forEach(([sku, m]) => {
+            batch.set(mapCol.doc(encodeDocId(sku)), {
+              sku,
+              status: m.status || 'mapped',
+              mappedDate: m.mappedDate || new Date().toISOString().slice(0, 10),
+              entries: Array.isArray(m.entries) ? m.entries : [],
+              updatedAt: Date.now(),
+              updatedBy: DEVICE_ID
+            });
+          });
+          await batch.commit();
+        }
+
+        const photoEntries = Object.entries(appState.photos || {});
+        for (const [sku, dataUrl] of photoEntries) {
+          if (!dataUrl) continue;
+          await photoCol.doc(encodeDocId(sku)).set({
+            sku,
+            dataUrl,
+            updatedAt: Date.now(),
+            updatedBy: DEVICE_ID
+          });
+        }
+
+        const histSlice = (appState.history || []).slice(0, 150);
+        if (histSlice.length > 0) {
+          const batch = db.batch();
+          histSlice.forEach((h, idx) => {
+            const docId = h.id || `hist_${Date.now()}_${idx}`;
+            batch.set(histCol.doc(encodeDocId(docId)), {
+              ...h,
+              id: docId,
+              createdAtMs: h.createdAtMs || (Date.now() - idx),
+              updatedBy: DEVICE_ID
+            });
+          });
+          await batch.commit();
+        }
+
+        endCloudWrite(true);
+        showToast(`Sincronización completa en ${CLOUD_COLLECTION}`, 'success');
+      } catch (err) {
+        console.error('Error en sincronización completa:', err);
+        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al sincronizar');
+        showToast('Error al sincronizar con Firebase. Revisa reglas o conexión.', 'error');
+      }
+    }
+
+    // Escucha en tiempo real separada por canales: Meta ERP, Mapeos, Fotos e Historial
+    function subscribeToCloudState() {
+      const metaRef = getMetaDocRef();
+      const mapCol = getMappingsColRef();
+      const photoCol = getPhotosColRef();
+      const histCol = getHistoryColRef();
+
+      if (!metaRef || !mapCol || !photoCol || !histCol) {
+        setCloudBadge('Sin SDK', 'error');
+        return;
+      }
+
+      // 1. Escucha del catálogo ERP y sede
+      metaRef.onSnapshot(
         (docSnap) => {
+          hasReceivedInitialCloud = true;
           if (!docSnap.exists) {
-            setCloudBadge('Nube: Lista', 'ok');
-            if (Array.isArray(appState.items) && appState.items.length > 0) {
-              pushStateToCloud(false);
-            }
+            // La nube aún está vacía: NO subimos la muestra de demo automáticamente
+            setCloudBadge(isDemoActive ? 'Lista (Muestra local)' : 'Lista (Sin datos)', 'ok');
             return;
           }
 
           const remote = docSnap.data() || {};
-          const remoteUpdatedAt = Number(remote.updatedAt) || 0;
-
-          if (remoteUpdatedAt > 0 && remoteUpdatedAt <= lastCloudSavedAt + 1000) {
-            setCloudBadge('Nube: Sincronizado', 'ok');
-            return;
-          }
-
           if (Array.isArray(remote.items) && remote.items.length > 0) {
-            isApplyingRemoteSnapshot = true;
-            appState = {
-              sede: remote.sede || 'COMAS',
-              items: remote.items,
-              mappings: remote.mappings || {},
-              photos: remote.photos || {},
-              history: Array.isArray(remote.history) ? remote.history : []
-            };
-            try {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (_) {}
+            isDemoActive = false;
+            appState.sede = remote.sede || 'COMAS';
+            appState.items = remote.items;
+            saveToLocalOnly();
             renderAll();
-            setCloudBadge('Nube: Sincronizado', 'ok');
-            isApplyingRemoteSnapshot = false;
-          } else {
-            setCloudBadge('Nube: Conectada', 'ok');
+            if (activeCloudWrites === 0) setCloudBadge('Sincronizado', 'ok');
           }
         },
         (err) => {
-          console.error('Error escuchando Firestore:', err);
-          setCloudBadge('Nube: Sin acceso / Reglas', 'error');
+          console.error('Error escuchando meta_erp:', err);
+          setCloudBadge(err && err.code ? `Reglas (${err.code})` : 'Sin acceso', 'error');
+        }
+      );
+
+      // 2. Escucha en tiempo real de mapeos por SKU (si móvil guarda A-1304 y PC guarda H-8821, ambos se fusionan al instante)
+      mapCol.onSnapshot(
+        (querySnap) => {
+          if (querySnap.empty && isDemoActive) return;
+
+          const nextMappings = {};
+          querySnap.forEach((doc) => {
+            const d = doc.data() || {};
+            const skuKey = d.sku || decodeURIComponent(doc.id);
+            if (!skuKey) return;
+            nextMappings[skuKey] = {
+              status: d.status || 'mapped',
+              mappedDate: d.mappedDate || '',
+              entries: Array.isArray(d.entries) ? d.entries : []
+            };
+          });
+
+          if (!isDemoActive || Object.keys(nextMappings).length > 0) {
+            isDemoActive = false;
+            appState.mappings = nextMappings;
+            saveToLocalOnly();
+            renderAll();
+            if (activeCloudWrites === 0) setCloudBadge('Sincronizado', 'ok');
+          }
+        },
+        (err) => {
+          console.error('Error escuchando mappings:', err);
+        }
+      );
+
+      // 3. Escucha en tiempo real de fotos por SKU
+      photoCol.onSnapshot(
+        (querySnap) => {
+          if (querySnap.empty && isDemoActive) return;
+
+          const nextPhotos = {};
+          querySnap.forEach((doc) => {
+            const d = doc.data() || {};
+            const skuKey = d.sku || decodeURIComponent(doc.id);
+            if (skuKey && d.dataUrl) {
+              nextPhotos[skuKey] = d.dataUrl;
+            }
+          });
+
+          if (!isDemoActive || Object.keys(nextPhotos).length > 0) {
+            appState.photos = nextPhotos;
+            saveToLocalOnly();
+            renderAll();
+          }
+        },
+        (err) => {
+          console.error('Error escuchando photos:', err);
+        }
+      );
+
+      // 4. Escucha en tiempo real del historial compartido
+      histCol.orderBy('createdAtMs', 'desc').limit(200).onSnapshot(
+        (querySnap) => {
+          if (querySnap.empty && isDemoActive) return;
+
+          const nextHistory = [];
+          querySnap.forEach((doc) => {
+            const d = doc.data();
+            if (d) nextHistory.push(d);
+          });
+
+          if (!isDemoActive || nextHistory.length > 0) {
+            appState.history = nextHistory;
+            saveToLocalOnly();
+            updateMenuAndBadges();
+          }
+        },
+        (err) => {
+          console.error('Error escuchando history:', err);
         }
       );
     }
@@ -830,7 +1124,8 @@
     // =========================================================================
     // CONSTANTES Y ESTADO GLOBAL DE LA APLICACIÓN
     // =========================================================================
-    const STORAGE_KEY = 'almacen_mapeo_v3';
+    const STORAGE_KEY = 'almacen_mapeo_v4';
+    const LEGACY_STORAGE_KEY = 'almacen_mapeo_v3';
     const ZONES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Nivel 1', 'Nivel 2'];
     const PAGE_SIZE = 30;
 
@@ -955,7 +1250,7 @@
     });
 
     // =========================================================================
-    // DATOS DE MUESTRA INICIALES
+    // DATOS DE MUESTRA INICIALES (SOLO EN MEMORIA LOCAL, NUNCA PISAN NUBE)
     // =========================================================================
     function daysAgoISO(days) {
       const d = new Date();
@@ -995,24 +1290,19 @@
     }
 
     // =========================================================================
-    // PERSISTENCIA LOCAL + NUBE FIREBASE Y RESPALDO JSON (PC <-> MÓVIL)
+    // PERSISTENCIA LOCAL + RESPALDO JSON (PC <-> MÓVIL)
     // =========================================================================
-    function saveToStorage(options = {}) {
+    function saveToLocalOnly(options = {}) {
+      if (isDemoActive) return true;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        if (!options.skipCloud) {
-          scheduleCloudPush();
-        }
         return true;
       } catch (e) {
         console.warn('No se pudo guardar en localStorage:', e);
-        if (!options.skipCloud) {
-          scheduleCloudPush();
-        }
         if (options.onQuotaExceeded) {
           options.onQuotaExceeded();
         } else {
-          showToast('Espacio local del navegador lleno. Quita alguna foto o descarga respaldo JSON.', 'error');
+          showToast('Espacio local del navegador lleno. Tus datos igual suben a Firebase.', 'info');
         }
         return false;
       }
@@ -1020,18 +1310,22 @@
 
     function loadFromStorage() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-            appState = {
-              sede: parsed.sede || 'COMAS',
-              items: parsed.items,
-              mappings: parsed.mappings || {},
-              photos: parsed.photos || {},
-              history: Array.isArray(parsed.history) ? parsed.history : []
-            };
-            return true;
+            const isSample = String(parsed.sede || '').includes('MUESTRA');
+            if (!isSample) {
+              isDemoActive = false;
+              appState = {
+                sede: parsed.sede || 'COMAS',
+                items: parsed.items,
+                mappings: parsed.mappings || {},
+                photos: parsed.photos || {},
+                history: Array.isArray(parsed.history) ? parsed.history : []
+              };
+              return true;
+            }
           }
         }
       } catch (e) {
@@ -1041,6 +1335,7 @@
     }
 
     function loadDemoData(notify = false) {
+      isDemoActive = true;
       appState = {
         sede: 'COMAS (MUESTRA)',
         items: getDemoItems(),
@@ -1049,6 +1344,7 @@
         history: [
           {
             id: 'init-1',
+            createdAtMs: Date.now(),
             timestamp: 'Hoy · Mapeo inicial',
             sku: 'A-1304',
             product: 'TRAPEADOR MICROFIBRA GIRATORIO CON BALDE',
@@ -1061,20 +1357,21 @@
         ]
       };
       uiState.page = 1;
-      saveToStorage();
       closeResetConfirm();
       renderAll();
-      if (notify) showToast('Muestra cargada correctamente', 'success');
+      if (notify) showToast('Muestra cargada en vista previa (no pisa la nube)', 'info');
     }
 
-    function resetCountsOnly() {
+    async function resetCountsOnly() {
+      isDemoActive = false;
       appState.mappings = {};
       appState.photos = {};
       appState.history = [];
-      saveToStorage();
+      saveToLocalOnly();
       closeResetConfirm();
       renderAll();
-      showToast('Mapeos, fotos e historial reiniciados', 'info');
+      await cloudClearWorkCollections();
+      showToast('Mapeos, fotos e historial reiniciados en local y nube', 'info');
     }
 
     function exportBackupJson() {
@@ -1099,13 +1396,14 @@
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
           if (!parsed || !Array.isArray(parsed.items)) {
             showToast('El archivo JSON no es un respaldo válido', 'error');
             return;
           }
+          isDemoActive = false;
           appState = {
             sede: parsed.sede || 'COMAS',
             items: parsed.items,
@@ -1113,10 +1411,11 @@
             photos: parsed.photos || {},
             history: Array.isArray(parsed.history) ? parsed.history : []
           };
-          saveToStorage();
+          saveToLocalOnly();
           closeResetConfirm();
           renderAll();
-          showToast(`Respaldo restaurado (${appState.items.length} SKUs)`, 'success');
+          await forceCloudPush();
+          showToast(`Respaldo restaurado y sincronizado (${appState.items.length} SKUs)`, 'success');
         } catch (err) {
           showToast('Error al leer el respaldo JSON', 'error');
         } finally {
@@ -1245,6 +1544,11 @@
       event.stopPropagation();
       if (el) el.classList.remove('ring-2', 'ring-cyan-400', 'border-cyan-400');
 
+      if (isDemoActive) {
+        showToast('Importa tu Excel del ERP antes de guardar fotos.', 'info');
+        return;
+      }
+
       const files = event.dataTransfer && event.dataTransfer.files;
       const imageFile = files ? Array.from(files).find(f => f.type.startsWith('image/')) : null;
       if (!imageFile) {
@@ -1253,19 +1557,11 @@
       }
       try {
         const dataUrl = await processImageToDataUrl(imageFile);
-        const prevPhoto = appState.photos[sku] || null;
         appState.photos[sku] = dataUrl;
-        const saved = saveToStorage({
-          onQuotaExceeded: () => {
-            if (prevPhoto) appState.photos[sku] = prevPhoto;
-            else delete appState.photos[sku];
-            showToast('Sin espacio en el navegador para guardar esta foto.', 'error');
-          }
-        });
-        if (saved) {
-          renderAll();
-          showToast(`Foto actualizada para ${sku}`, 'success');
-        }
+        saveToLocalOnly();
+        renderAll();
+        await cloudSaveSinglePhoto(sku, dataUrl);
+        showToast(`Foto actualizada para ${sku}`, 'success');
       } catch (err) {
         showToast(err.message || 'No se pudo cargar la foto', 'error');
       }
@@ -1484,8 +1780,8 @@
             items: consolidatedItems
           };
 
-          const hasExistingWork = Object.keys(appState.mappings).length > 0 || Object.keys(appState.photos).length > 0;
-          if (hasExistingWork) {
+          const hasExistingRealWork = !isDemoActive && (Object.keys(appState.mappings).length > 0 || Object.keys(appState.photos).length > 0);
+          if (hasExistingRealWork) {
             document.getElementById('importChoiceSummary').textContent =
               `Archivo listo con ${consolidatedItems.length.toLocaleString()} SKUs (${detectedSede}). Ya tienes ${Object.keys(appState.mappings).length} productos mapeados en almacén.`;
             const modal = document.getElementById('importChoiceModal');
@@ -1511,9 +1807,16 @@
       modal.classList.remove('flex');
     }
 
-    function applyPendingImport(mode) {
+    async function applyPendingImport(mode) {
       if (!uiState.pendingImportData) return;
       const { sede, items } = uiState.pendingImportData;
+
+      uiState.pendingImportData = null;
+      const modal = document.getElementById('importChoiceModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      isDemoActive = false;
 
       if (mode === 'update') {
         const prevMap = new Map(appState.items.map(i => [i.sku, i]));
@@ -1533,6 +1836,10 @@
 
         appState.sede = sede;
         appState.items = mergedItems;
+        uiState.page = 1;
+        saveToLocalOnly();
+        renderAll();
+        await cloudSaveMetaErp(false);
         showToast(`ERP actualizado (${mergedItems.length.toLocaleString()} SKUs). Mapeo y fotos conservados.`, 'success');
       } else {
         appState = {
@@ -1542,17 +1849,13 @@
           photos: {},
           history: []
         };
-        showToast(`Importados ${items.length.toLocaleString()} SKUs desde cero`, 'success');
+        uiState.page = 1;
+        saveToLocalOnly();
+        renderAll();
+        await cloudClearWorkCollections();
+        await cloudSaveMetaErp(false);
+        showToast(`Importados ${items.length.toLocaleString()} SKUs limpios a Firebase v2`, 'success');
       }
-
-      uiState.pendingImportData = null;
-      const modal = document.getElementById('importChoiceModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-
-      uiState.page = 1;
-      saveToStorage();
-      renderAll();
     }
 
     // =========================================================================
@@ -1805,7 +2108,7 @@
           <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
             <div class="text-2xl">📦</div>
             <p class="text-sm font-semibold text-slate-200">No hay productos para este filtro</p>
-            <p class="text-xs text-slate-400">Cambia el filtro de zona, estado o limpia el buscador.</p>
+            <p class="text-xs text-slate-400">Importa tu Excel del ERP desde el menú lateral o ajusta los filtros.</p>
           </div>
         `;
         document.getElementById('paginationBar').classList.add('hidden');
@@ -2144,7 +2447,7 @@
       }).join('');
     }
 
-    function editSkuEntryDate(sku) {
+    async function editSkuEntryDate(sku) {
       const item = appState.items.find(i => i.sku === sku);
       if (!item) return;
       const picker = document.createElement('input');
@@ -2152,11 +2455,12 @@
       picker.value = item.erpEntryDate || new Date().toISOString().slice(0, 10);
       picker.className = 'fixed opacity-0 pointer-events-none';
       document.body.appendChild(picker);
-      picker.addEventListener('change', () => {
+      picker.addEventListener('change', async () => {
         if (picker.value) {
           item.erpEntryDate = picker.value;
-          saveToStorage();
+          saveToLocalOnly();
           renderAll();
+          if (!isDemoActive) await cloudSaveMetaErp(false);
           showToast(`Fecha ingreso ERP de ${sku} actualizada a ${picker.value}`, 'success');
         }
         document.body.removeChild(picker);
@@ -2567,7 +2871,7 @@
 
     function recordMovementHistory(item, beforeUnits, afterUnits, entries, mode) {
       const diff = afterUnits - beforeUnits;
-      if (diff === 0 && mode === 'inventario_almacen') return;
+      if (diff === 0 && mode === 'inventario_almacen') return null;
 
       let type = 'Mapeo';
       if (mode === 'inventario_almacen') {
@@ -2581,8 +2885,9 @@
         return `${e.zone} (${u})`;
       }).join(', ') || 'Sin zonas';
 
-      appState.history.unshift({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      const entryObj = {
+        id: `${Date.now()}_${DEVICE_ID.slice(-4)}_${Math.random().toString(36).slice(2, 6)}`,
+        createdAtMs: Date.now(),
         timestamp: timeStr,
         sku: item.sku,
         product: item.product,
@@ -2591,18 +2896,23 @@
         afterUnits,
         diffUnits: diff,
         type
-      });
+      };
 
+      appState.history.unshift(entryObj);
       if (appState.history.length > 300) {
         appState.history = appState.history.slice(0, 300);
       }
+      return entryObj;
     }
 
-    function saveSkuMapping() {
+    async function saveSkuMapping() {
       if (!uiState.activeSku) return;
       const sku = uiState.activeSku;
       const item = appState.items.find(i => i.sku === sku);
       if (!item) return;
+
+      const wasDemo = isDemoActive;
+      isDemoActive = false;
 
       const prevMap = appState.mappings[sku];
       const prevMetrics = getSkuMetrics(item);
@@ -2619,42 +2929,50 @@
 
       const afterUnits = calcEntriesUnits(cleanEntries);
 
-      appState.mappings[sku] = {
+      const mappingPayload = {
         status: afterUnits === 0 ? 'zero' : 'mapped',
         mappedDate: (prevMap && prevMap.mappedDate) ? prevMap.mappedDate : todayISO,
         entries: cleanEntries
       };
 
+      appState.mappings[sku] = mappingPayload;
+
+      const photoChanged = uiState.modalPhotoDataUrl !== prevPhoto;
       if (uiState.modalPhotoDataUrl) {
         appState.photos[sku] = uiState.modalPhotoDataUrl;
       } else {
         delete appState.photos[sku];
       }
 
-      recordMovementHistory(item, beforeUnits, afterUnits, cleanEntries, uiState.modalSourceView);
+      const histEntry = recordMovementHistory(item, beforeUnits, afterUnits, cleanEntries, uiState.modalSourceView);
 
-      const saved = saveToStorage({
-        onQuotaExceeded: () => {
-          if (prevPhoto) appState.photos[sku] = prevPhoto;
-          else delete appState.photos[sku];
-          uiState.modalPhotoDataUrl = prevPhoto;
-          renderModalPhotoPreview();
-          showToast('Sin espacio local para guardar esta foto.', 'error');
-        }
-      });
-
-      if (!saved && uiState.modalPhotoDataUrl !== prevPhoto) return;
-
+      saveToLocalOnly();
       closeMapModal();
       renderAll();
+
+      // Si era la muestra inicial y guardaste un SKU real, subimos también el catálogo base
+      if (wasDemo) {
+        await cloudSaveMetaErp(false);
+      }
+      await cloudSaveSingleMapping(sku, mappingPayload);
+      if (photoChanged) {
+        await cloudSaveSinglePhoto(sku, uiState.modalPhotoDataUrl || null);
+      }
+      if (histEntry) {
+        await cloudAppendHistoryEntry(histEntry);
+      }
+
       showToast(`Guardado ${sku}: ${afterUnits.toLocaleString()} unds en almacén`, 'success');
     }
 
-    function confirmZeroInAlmacen() {
+    async function confirmZeroInAlmacen() {
       if (!uiState.activeSku) return;
       const sku = uiState.activeSku;
       const item = appState.items.find(i => i.sku === sku);
       if (!item) return;
+
+      const wasDemo = isDemoActive;
+      isDemoActive = false;
 
       const prevMap = appState.mappings[sku];
       const prevMetrics = getSkuMetrics(item);
@@ -2663,34 +2981,55 @@
       const zeroEntries = [{ zone: defaultZone, boxes: 0, perBox: 0, loose: 0 }];
       const todayISO = new Date().toISOString().slice(0, 10);
 
-      appState.mappings[sku] = {
+      const mappingPayload = {
         status: 'zero',
         mappedDate: (prevMap && prevMap.mappedDate) ? prevMap.mappedDate : todayISO,
         entries: zeroEntries
       };
 
-      recordMovementHistory(item, beforeUnits, 0, zeroEntries, uiState.modalSourceView);
-      saveToStorage();
+      appState.mappings[sku] = mappingPayload;
+
+      const histEntry = recordMovementHistory(item, beforeUnits, 0, zeroEntries, uiState.modalSourceView);
+      saveToLocalOnly();
       closeMapModal();
       renderAll();
+
+      if (wasDemo) {
+        await cloudSaveMetaErp(false);
+      }
+      await cloudSaveSingleMapping(sku, mappingPayload);
+      if (histEntry) {
+        await cloudAppendHistoryEntry(histEntry);
+      }
+
       showToast(`SKU ${sku} confirmado en 0 en almacén`, 'info');
     }
 
-    function clearSkuMapping() {
+    async function clearSkuMapping() {
       if (!uiState.activeSku) return;
       const sku = uiState.activeSku;
       const item = appState.items.find(i => i.sku === sku);
       const prevMetrics = item ? getSkuMetrics(item) : { isMapped: false, physicalAlmacen: 0 };
 
+      let histEntry = null;
       if (item && prevMetrics.isMapped) {
-        recordMovementHistory(item, prevMetrics.physicalAlmacen, 0, [], 'inventario_almacen');
+        histEntry = recordMovementHistory(item, prevMetrics.physicalAlmacen, 0, [], 'inventario_almacen');
       }
 
       delete appState.mappings[sku];
       delete appState.photos[sku];
-      saveToStorage();
+      saveToLocalOnly();
       closeMapModal();
       renderAll();
+
+      if (!isDemoActive) {
+        await cloudDeleteSingleMapping(sku);
+        await cloudSaveSinglePhoto(sku, null);
+        if (histEntry) {
+          await cloudAppendHistoryEntry(histEntry);
+        }
+      }
+
       showToast(`SKU ${sku} retirado del mapeo de almacén`, 'info');
     }
 
