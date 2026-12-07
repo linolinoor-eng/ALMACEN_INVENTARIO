@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <title>Inventario y Mapeo de Almacén</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS para importar y exportar Excel (.xlsx / .xls / .csv) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <!-- Firebase Compat SDK (funciona directo con scripts clásicos en HTML/Netlify) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,52 +16,26 @@
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            slate: {
-              850: '#152033',
-              925: '#0b1220',
-            }
-          }
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: { slate: { 850: '#152033', 925: '#0b1220' } }
         }
       }
     }
   </script>
   <style>
-    body {
-      background-color: #0b1220;
-      color: #f1f5f9;
-      -webkit-tap-highlight-color: transparent;
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
+    body { background-color: #0b1220; color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
     input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type=number] {
-      -moz-appearance: textfield;
-    }
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
   </style>
 </head>
 <body class="min-h-screen flex antialiased selection:bg-indigo-500 selection:text-white overflow-x-hidden">
 
-  <!-- Toast / Notificación flotante -->
+  <!-- Toast -->
   <div id="toast" class="fixed bottom-4 right-4 z-[70] hidden transform transition-all duration-300 max-w-sm">
     <div id="toastBox" class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-slate-700 bg-slate-900 text-slate-100 text-sm font-medium">
       <span id="toastIcon" class="text-lg">✓</span>
@@ -71,16 +43,13 @@
     </div>
   </div>
 
-  <!-- Overlay móvil para el menú lateral izquierdo -->
+  <!-- Overlay móvil -->
   <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-[1px] lg:hidden"></div>
 
-  <!-- ===================================================================== -->
-  <!-- MENÚ LATERAL IZQUIERDO RETRÁCTIL (ESTILO SIDEBAR COLAPSABLE)          -->
-  <!-- ===================================================================== -->
+  <!-- MENÚ LATERAL -->
   <aside id="leftSidebar"
     class="fixed lg:sticky top-0 left-0 z-40 h-dvh w-64 shrink-0 bg-slate-950 border-r border-slate-800/90 flex flex-col justify-between transition-all duration-200 -translate-x-full lg:translate-x-0 overflow-hidden">
 
-    <!-- Parte superior: Marca + Botón ocultar/colapsar -->
     <div class="p-3.5 space-y-4 overflow-y-auto flex-1">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -92,9 +61,7 @@
           <div class="min-w-0">
             <div class="text-sm font-bold text-white truncate">Control Almacén</div>
             <div class="flex items-center gap-1.5 mt-0.5">
-              <span id="sedeBadge" class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 truncate">
-                COMAS
-              </span>
+              <span id="sedeBadge" class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 truncate">COMAS</span>
             </div>
           </div>
         </div>
@@ -108,13 +75,13 @@
       </div>
 
       <!-- Estado nube -->
-      <div onclick="forceCloudPush()" title="Clic para forzar sincronización con Firebase (control_almacen_v2)"
+      <div onclick="forceCloudPush()" title="Clic para forzar subida a almacen_mapeo_items"
         class="cursor-pointer flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800/90 transition">
-        <span class="text-[11px] font-semibold text-slate-400">Firebase v2</span>
+        <span class="text-[11px] font-semibold text-slate-400">almacen_mapeo_items</span>
         <span id="cloudStatusBadge" class="text-[11px] font-bold text-amber-300">Conectando...</span>
       </div>
 
-      <!-- Vistas principales -->
+      <!-- Vistas -->
       <div class="space-y-1">
         <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Vistas</div>
 
@@ -139,7 +106,7 @@
 
       <div class="border-t border-slate-800/80"></div>
 
-      <!-- Acciones rápidas -->
+      <!-- Acciones -->
       <div class="space-y-1.5">
         <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Datos y Acciones</div>
 
@@ -170,15 +137,12 @@
       </div>
     </div>
 
-    <!-- Pie del panel lateral -->
     <div class="p-3 border-t border-slate-800/90 bg-slate-950/95 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <div class="w-7 h-7 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold flex items-center justify-center shrink-0">
-          L
-        </div>
+        <div class="w-7 h-7 rounded-full bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold flex items-center justify-center shrink-0">L</div>
         <div class="min-w-0">
           <div class="text-xs font-bold text-slate-200 truncate">Operación Almacén</div>
-          <div class="text-[10px] text-slate-400 truncate">Multi-dispositivo · v2</div>
+          <div class="text-[10px] text-slate-400 truncate">Colección: almacen_mapeo_items</div>
         </div>
       </div>
 
@@ -192,16 +156,12 @@
     </div>
   </aside>
 
-  <!-- ===================================================================== -->
-  <!-- CONTENEDOR PRINCIPAL DERECHO                                          -->
-  <!-- ===================================================================== -->
+  <!-- CONTENEDOR PRINCIPAL -->
   <div class="flex-1 min-w-0 flex flex-col">
 
-    <!-- Barra Superior Compacta -->
     <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
-          <!-- Botón para abrir menú en móvil o reabrir cuando se oculta en PC -->
           <button id="reopenSidebarBtn" type="button" onclick="toggleSidebar()" aria-label="Abrir menú"
             class="inline-flex items-center justify-center p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-white transition shrink-0">
             <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -229,10 +189,9 @@
       </div>
     </header>
 
-    <!-- Contenido Principal -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
 
-      <!-- KPIs en Tiempo Real -->
+      <!-- KPIs -->
       <section id="kpiSection" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
           <div class="flex items-center justify-between">
@@ -282,12 +241,8 @@
         </div>
       </section>
 
-      <!-- ===================================================================== -->
-      <!-- VISTA 1: MAPEO                                                        -->
-      <!-- ===================================================================== -->
+      <!-- VISTA 1: MAPEO -->
       <div id="viewMapeo" class="space-y-3">
-
-        <!-- Barra de Filtros en Tiempo Real (Mapeo) -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-3">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
             <div class="md:col-span-5 relative">
@@ -300,25 +255,14 @@
             </div>
 
             <div class="md:col-span-7 flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-              <button type="button" data-status="all" onclick="setStatusFilter('all')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
-                Todos
-              </button>
-              <button type="button" data-status="pending" onclick="setStatusFilter('pending')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-                Pendientes
-              </button>
-              <button type="button" data-status="mapped" onclick="setStatusFilter('mapped')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-                Mapeados
-              </button>
-              <button type="button" data-status="quiebre" onclick="setStatusFilter('quiebre')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-                Con quiebre
-              </button>
-              <button type="button" data-status="zero_almacen" onclick="setStatusFilter('zero_almacen')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
-                Sin stock en almacén
-              </button>
+              <button type="button" data-status="all" onclick="setStatusFilter('all')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">Todos</button>
+              <button type="button" data-status="pending" onclick="setStatusFilter('pending')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Pendientes</button>
+              <button type="button" data-status="mapped" onclick="setStatusFilter('mapped')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Mapeados</button>
+              <button type="button" data-status="quiebre" onclick="setStatusFilter('quiebre')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Con quiebre</button>
+              <button type="button" data-status="zero_almacen" onclick="setStatusFilter('zero_almacen')" class="status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Sin stock en almacén</button>
             </div>
           </div>
 
-          <!-- Zonas Directas (Mapeo) -->
           <div class="pt-2 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto pb-1">
             <span class="text-xs font-semibold text-slate-400 mr-1 shrink-0">Zona:</span>
             <button type="button" data-zone="ALL" onclick="setZoneFilter('ALL')" class="zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white transition">Todas</button>
@@ -336,32 +280,22 @@
           </div>
         </div>
 
-        <!-- Contador de resultados filtrados -->
         <div class="flex items-center justify-between px-1 text-xs text-slate-400">
           <span id="filterSummaryText">Mostrando 0 productos</span>
           <span id="activeZoneHint" class="text-cyan-400 font-semibold hidden"></span>
         </div>
 
-        <!-- Listado de Mapeo -->
         <div id="itemsContainer" class="space-y-2.5"></div>
 
-        <!-- Paginación -->
         <div id="paginationBar" class="hidden flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3">
-          <button id="prevPageBtn" type="button" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">
-            ← Anterior
-          </button>
+          <button id="prevPageBtn" type="button" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">← Anterior</button>
           <span id="pageIndicator" class="text-xs text-slate-300 font-medium">Página 1 de 1</span>
-          <button id="nextPageBtn" type="button" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">
-            Siguiente →
-          </button>
+          <button id="nextPageBtn" type="button" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs font-semibold text-white transition">Siguiente →</button>
         </div>
       </div>
 
-      <!-- ===================================================================== -->
-      <!-- VISTA 2: ALMACÉN INVENTARIO (LIMPIO SIN DATA ERP NI QUIEBRE)          -->
-      <!-- ===================================================================== -->
+      <!-- VISTA 2: ALMACÉN INVENTARIO -->
       <div id="viewInventarioAlmacen" class="hidden space-y-4">
-
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -369,16 +303,13 @@
               <p class="text-xs text-slate-400">Vista operativa limpia. Filtra por zona o SKU y pulsa <strong class="text-emerald-300">Editar</strong> para descontar cajas o sueltas.</p>
             </div>
             <div class="flex items-center gap-2">
-              <span id="invTotalUnitsBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                0 unds físicas
-              </span>
+              <span id="invTotalUnitsBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 unds físicas</span>
               <button type="button" onclick="openHistoryModal()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">
                 Historial (<span id="invHistoryCount">0</span>)
               </button>
             </div>
           </div>
 
-          <!-- Buscador + Filtro de Zonas en Tiempo Real -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800/80">
             <div class="md:col-span-5 relative">
               <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -405,10 +336,8 @@
           </div>
         </div>
 
-        <!-- Tarjetas de Stock Activo en Almacén -->
         <div id="invStockContainer" class="space-y-2.5"></div>
 
-        <!-- Resumen Rápido por Zona -->
         <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Resumen Rápido por Zona</span>
@@ -418,11 +347,8 @@
         </div>
       </div>
 
-      <!-- ===================================================================== -->
-      <!-- VISTA 3: ROTACIÓN / ANTIGÜEDAD                                        -->
-      <!-- ===================================================================== -->
+      <!-- VISTA 3: ROTACIÓN / ANTIGÜEDAD -->
       <div id="viewRotacion" class="hidden space-y-3">
-
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -471,39 +397,28 @@
     </main>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL CENTRADO EN MÓVIL Y PC + ADAPTADO AL TECLADO VIRTUAL            -->
-  <!-- ===================================================================== -->
+  <!-- MODAL MAPEO / EDICIÓN -->
   <div id="mapModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
     <div id="mapModalCard" class="bg-slate-900 border border-slate-700/90 w-full sm:max-w-xl rounded-3xl shadow-2xl max-h-[85dvh] flex flex-col overflow-hidden my-auto">
 
-      <!-- Cabecera compacta -->
       <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0 flex items-center gap-2">
           <span id="modalSku" class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono text-xs font-bold shrink-0">SKU</span>
           <h3 id="modalProduct" class="text-xs sm:text-sm font-bold text-white truncate">Producto</h3>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="addModalEntryRow()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition">
-            + Zona
-          </button>
-          <button type="button" onclick="closeMapModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
-            ✕
-          </button>
+          <button type="button" onclick="addModalEntryRow()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition">+ Zona</button>
+          <button type="button" onclick="closeMapModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">✕</button>
         </div>
       </div>
 
-      <!-- Cuerpo scrollable para que nunca quede oculto tras el teclado -->
       <div id="modalBodyScroll" class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
-
-        <!-- BLOQUE PRINCIPAL LADO A LADO: [ FOTO ] | [ 2x2: CANTIDAD - UND POR CAJA / SUELTAS - ZONA ] -->
         <div id="modalPrimarySplit"
           ondragover="handleModalPhotoDragOver(event)"
           ondragleave="handleModalPhotoDragLeave(event)"
           ondrop="handleModalPhotoDrop(event)"
           class="grid grid-cols-12 gap-2.5 p-2.5 rounded-2xl bg-slate-950/90 border border-slate-800 transition-colors">
 
-          <!-- Columna Izquierda: FOTO -->
           <div class="col-span-4 flex flex-col gap-1.5">
             <div id="modalPhotoPreviewWrap"
               class="relative w-full h-28 sm:h-36 rounded-xl bg-slate-900 border-2 border-dashed border-slate-700 hover:border-indigo-400 flex flex-col items-center justify-center overflow-hidden transition">
@@ -515,21 +430,15 @@
             </div>
 
             <div class="flex items-center gap-1">
-              <label for="modalPhotoInput" class="flex-1 cursor-pointer text-center py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-bold transition">
-                Subir
-              </label>
+              <label for="modalPhotoInput" class="flex-1 cursor-pointer text-center py-1 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-bold transition">Subir</label>
               <input id="modalPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
-              <button id="btnRemovePhoto" type="button" onclick="removeModalPhoto()" title="Quitar foto" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-950 text-rose-300 text-[11px] font-bold transition">
-                ✕
-              </button>
+              <button id="btnRemovePhoto" type="button" onclick="removeModalPhoto()" title="Quitar foto" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-950 text-rose-300 text-[11px] font-bold transition">✕</button>
             </div>
           </div>
 
-          <!-- Columna Derecha: Cuadrícula 2x2 de Ubicación #1 -->
           <div id="modalFirstZoneSlot" class="col-span-8 flex flex-col justify-between"></div>
         </div>
 
-        <!-- Zonas adicionales -->
         <div id="modalExtraZonesContainer" class="space-y-2"></div>
 
         <datalist id="zonePredictiveList">
@@ -545,7 +454,6 @@
           <option value="Nivel 2"></option>
         </datalist>
 
-        <!-- Barra resumen inferior compacta -->
         <div id="modalQuiebreBox" class="rounded-xl px-3 py-2 border bg-slate-950/90 border-slate-800 flex items-center justify-between gap-2">
           <div>
             <span class="text-[11px] text-slate-400">Físico Almacén:</span>
@@ -557,37 +465,27 @@
             <strong id="modalQuiebreValor" class="ml-1 text-xs sm:text-sm font-extrabold text-cyan-300">0</strong>
           </div>
         </div>
-
       </div>
 
-      <!-- Footer compacto -->
       <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5">
-          <button id="btnConfirmZero" type="button" onclick="confirmZeroInAlmacen()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition">
-            0 en Alm.
-          </button>
-          <button type="button" onclick="clearSkuMapping()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs font-semibold transition">
-            Quitar
-          </button>
+          <button id="btnConfirmZero" type="button" onclick="confirmZeroInAlmacen()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition">0 en Alm.</button>
+          <button type="button" onclick="clearSkuMapping()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs font-semibold transition">Quitar</button>
         </div>
 
-        <button type="button" onclick="saveSkuMapping()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition">
-          Guardar
-        </button>
+        <button type="button" onclick="saveSkuMapping()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 transition">Guardar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL DE CONFIRMACIÓN AL IMPORTAR NUEVO EXCEL (ACTUALIZAR VS REINICIAR) -->
+  <!-- MODAL IMPORTAR EXCEL -->
   <div id="importChoiceModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white">Nuevo Reporte ERP Detectado</h3>
         <button type="button" onclick="cancelPendingImport()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
       </div>
-      <p id="importChoiceSummary" class="text-xs text-slate-300 leading-relaxed">
-        Se encontraron SKUs en el archivo. ¿Cómo deseas aplicar esta carga?
-      </p>
+      <p id="importChoiceSummary" class="text-xs text-slate-300 leading-relaxed"></p>
       <div class="space-y-2.5">
         <button type="button" onclick="applyPendingImport('update')" class="w-full p-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-left transition">
           <div class="text-xs sm:text-sm font-bold text-emerald-300">1. Actualizar data ERP (Recomendado)</div>
@@ -602,17 +500,15 @@
     </div>
   </div>
 
-  <!-- LIGHTBOX DE FOTO AMPLIADA -->
+  <!-- LIGHTBOX -->
   <div id="photoLightbox" onclick="closePhotoLightbox()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/90 backdrop-blur-sm p-4">
     <div class="relative max-w-2xl w-full flex flex-col items-center gap-3" onclick="event.stopPropagation()">
-      <button type="button" onclick="closePhotoLightbox()" class="self-end px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">
-        Cerrar ✕
-      </button>
+      <button type="button" onclick="closePhotoLightbox()" class="self-end px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Cerrar ✕</button>
       <img id="photoLightboxImg" src="" alt="Vista ampliada" class="max-h-[78vh] w-auto rounded-2xl border border-slate-700 shadow-2xl object-contain bg-slate-950" />
     </div>
   </div>
 
-  <!-- MODAL DE HISTORIAL DE MOVIMIENTOS -->
+  <!-- HISTORIAL -->
   <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
     <div class="bg-slate-900 border border-slate-700 w-full sm:max-w-3xl rounded-3xl shadow-2xl max-h-[85dvh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
@@ -621,18 +517,15 @@
           <p class="text-xs text-slate-400">Registro automático de mapeos, descuentos/salidas y ajustes por zona.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="exportToExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-            Exportar Excel
-          </button>
+          <button type="button" onclick="exportToExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Exportar Excel</button>
           <button type="button" onclick="closeHistoryModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
         </div>
       </div>
-
       <div id="historyListContainer" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1"></div>
     </div>
   </div>
 
-  <!-- MODAL DE RESPALDO PC <-> MÓVIL Y REINICIO -->
+  <!-- RESPALDO / OPCIONES -->
   <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -640,7 +533,7 @@
         <button type="button" onclick="closeResetConfirm()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed">
-        Sincronización simultánea activa en Firebase (<strong class="text-slate-200">systemlog1st / control_almacen_v2</strong>). Cada SKU se guarda de forma independiente para que móvil y PC no se pisen entre sí.
+        Conectado a <strong class="text-slate-200">systemlog1st / almacen_mapeo_items</strong> (y metadata en <strong class="text-slate-200">almacen_mapeo_meta</strong>).
       </p>
       <div class="space-y-2">
         <button type="button" onclick="exportBackupJson()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 border border-indigo-500/40 text-xs font-bold text-left flex items-center justify-between">
@@ -670,8 +563,7 @@
 
   <script>
     // =========================================================================
-    // CONFIGURACIÓN DE FIREBASE (systemlog1st -> control_almacen_v2)
-    // ARQUITECTURA GRANULAR ANTI-COLISIÓN (MÓVIL + PC SIMULTÁNEO)
+    // CONFIGURACIÓN FIREBASE -> USA COLECCIÓN EXISTENTE: almacen_mapeo_items
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyAf_VrzaXOyxnnF9oytD8SZXo1w69aL8HA",
@@ -682,11 +574,10 @@
       appId: "1:563070641447:web:81aae2473c6a7ce247b502"
     };
 
-    const CLOUD_COLLECTION = 'control_almacen_v2';
-    const CLOUD_META_DOC = 'meta_erp';
-    const CLOUD_MAPPINGS_SUBCOL = 'mappings';
-    const CLOUD_PHOTOS_SUBCOL = 'photos';
-    const CLOUD_HISTORY_SUBCOL = 'history';
+    const ITEMS_COLLECTION = 'almacen_mapeo_items';
+    const META_COLLECTION = 'almacen_mapeo_meta';
+    const META_DOC_ID = 'erp_catalog';
+    const HISTORY_DOC_ID = 'movimientos_log';
 
     const DEVICE_ID = (() => {
       try {
@@ -703,7 +594,6 @@
 
     let db = null;
     let isDemoActive = false;
-    let hasReceivedInitialCloud = false;
     let activeCloudWrites = 0;
 
     try {
@@ -711,7 +601,6 @@
         firebase.initializeApp(firebaseConfig);
       }
       db = firebase.firestore();
-      // Habilitar caché persistente offline en Firestore si el navegador lo soporta
       db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
     } catch (err) {
       console.error('Error inicializando Firebase:', err);
@@ -732,40 +621,18 @@
         mobileCls = 'cursor-pointer text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30';
       }
 
-      const cleanLabel = statusText.replace('Nube: ', '');
       if (desktopBadge) {
-        desktopBadge.textContent = cleanLabel;
+        desktopBadge.textContent = statusText;
         desktopBadge.className = cls;
       }
       if (mobileBadge) {
-        mobileBadge.textContent = cleanLabel;
+        mobileBadge.textContent = statusText;
         mobileBadge.className = mobileCls;
       }
     }
 
     function encodeDocId(rawId) {
-      // Escapa '/' u otros caracteres no válidos en IDs de documento Firestore
       return encodeURIComponent(String(rawId || '').trim());
-    }
-
-    function getMetaDocRef() {
-      if (!db) return null;
-      return db.collection(CLOUD_COLLECTION).doc(CLOUD_META_DOC);
-    }
-
-    function getMappingsColRef() {
-      const meta = getMetaDocRef();
-      return meta ? meta.collection(CLOUD_MAPPINGS_SUBCOL) : null;
-    }
-
-    function getPhotosColRef() {
-      const meta = getMetaDocRef();
-      return meta ? meta.collection(CLOUD_PHOTOS_SUBCOL) : null;
-    }
-
-    function getHistoryColRef() {
-      const meta = getMetaDocRef();
-      return meta ? meta.collection(CLOUD_HISTORY_SUBCOL) : null;
     }
 
     function beginCloudWrite(label = 'Guardando...') {
@@ -782,11 +649,9 @@
       }
     }
 
-    // Guarda SOLO la base ERP y sede (sin tocar mapeos ni fotos individuales)
+    // Guarda el catálogo ERP en almacen_mapeo_meta/erp_catalog
     async function cloudSaveMetaErp(showSuccessToast = false) {
-      const metaRef = getMetaDocRef();
-      if (!metaRef) return false;
-
+      if (!db) return false;
       const payload = {
         sede: appState.sede || 'COMAS',
         items: appState.items || [],
@@ -796,237 +661,159 @@
 
       const bytes = new Blob([JSON.stringify(payload)]).size;
       if (bytes > 950000) {
-        setCloudBadge('ERP excede 1MB', 'error');
-        showToast('El catálogo ERP supera 1 MB en Firestore. Divide el archivo o usa respaldo JSON.', 'error');
+        setCloudBadge('ERP > 1MB', 'error');
+        showToast('El catálogo ERP supera 1 MB en Firestore. Usa respaldo JSON o divide el Excel.', 'error');
         return false;
       }
 
       beginCloudWrite('Subiendo ERP...');
       try {
-        await metaRef.set(payload, { merge: true });
+        await db.collection(META_COLLECTION).doc(META_DOC_ID).set(payload, { merge: true });
         endCloudWrite(true);
-        if (showSuccessToast) {
-          showToast('Catálogo ERP guardado en Firebase v2', 'success');
-        }
+        if (showSuccessToast) showToast('Catálogo ERP guardado en Firebase', 'success');
         return true;
       } catch (err) {
         console.error('Error subiendo meta ERP:', err);
-        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al subir ERP');
-        if (showSuccessToast) {
-          showToast('No se pudo subir el ERP a Firebase. Revisa reglas o red.', 'error');
-        }
+        endCloudWrite(false, err?.code ? `Error (${err.code})` : 'Error ERP');
         return false;
       }
     }
 
-    // Guarda o actualiza UN SOLO SKU mapeado (evita colisiones entre móvil y PC)
-    async function cloudSaveSingleMapping(sku, mappingObj) {
-      const col = getMappingsColRef();
-      if (!col || !sku) return false;
+    // Guarda UN SKU dentro de la colección almacen_mapeo_items
+    async function cloudSaveSkuItem(sku, mappingObj, photoDataUrl) {
+      if (!db || !sku) return false;
+      const itemRef = appState.items.find(i => i.sku === sku) || {};
+      const entries = Array.isArray(mappingObj?.entries) ? mappingObj.entries : [];
+      const physicalUnits = calcEntriesUnits(entries);
+
+      const docPayload = {
+        sku: sku,
+        barcode: itemRef.barcode || '',
+        product: itemRef.product || '',
+        provider: itemRef.provider || '',
+        erpAlmacen: itemRef.erpAlmacen || 0,
+        erpTotal: itemRef.erpTotal || 0,
+        erpEntryDate: itemRef.erpEntryDate || '',
+        status: mappingObj?.status || 'mapped',
+        mappedDate: mappingObj?.mappedDate || new Date().toISOString().slice(0, 10),
+        entries: entries,
+        physicalUnits: physicalUnits,
+        photoUrl: photoDataUrl || '',
+        updatedAt: Date.now(),
+        updatedBy: DEVICE_ID
+      };
+
+      const bytes = new Blob([JSON.stringify(docPayload)]).size;
+      if (bytes > 900000) {
+        setCloudBadge('Doc > 900KB', 'error');
+        showToast(`El documento de ${sku} (con foto) supera el límite de Firestore.`, 'error');
+        return false;
+      }
 
       beginCloudWrite('Guardando SKU...');
       try {
-        await col.doc(encodeDocId(sku)).set({
-          sku: sku,
-          status: mappingObj.status || 'mapped',
-          mappedDate: mappingObj.mappedDate || new Date().toISOString().slice(0, 10),
-          entries: Array.isArray(mappingObj.entries) ? mappingObj.entries : [],
+        await db.collection(ITEMS_COLLECTION).doc(encodeDocId(sku)).set(docPayload, { merge: false });
+        endCloudWrite(true);
+        return true;
+      } catch (err) {
+        console.error(`Error guardando ${sku} en ${ITEMS_COLLECTION}:`, err);
+        endCloudWrite(false, err?.code ? `Error (${err.code})` : 'Error al guardar');
+        showToast(`No se guardó ${sku} (${err?.code || 'revisa conexión o reglas'})`, 'error');
+        return false;
+      }
+    }
+
+    // Elimina UN SKU de almacen_mapeo_items
+    async function cloudDeleteSkuItem(sku) {
+      if (!db || !sku) return false;
+      beginCloudWrite('Eliminando...');
+      try {
+        await db.collection(ITEMS_COLLECTION).doc(encodeDocId(sku)).delete();
+        endCloudWrite(true);
+        return true;
+      } catch (err) {
+        console.error(`Error eliminando ${sku}:`, err);
+        endCloudWrite(false, err?.code ? `Error (${err.code})` : 'Error al quitar');
+        return false;
+      }
+    }
+
+    // Guarda historial en almacen_mapeo_meta/movimientos_log
+    async function cloudSaveHistoryLog() {
+      if (!db) return false;
+      try {
+        await db.collection(META_COLLECTION).doc(HISTORY_DOC_ID).set({
+          entries: (appState.history || []).slice(0, 200),
           updatedAt: Date.now(),
           updatedBy: DEVICE_ID
         }, { merge: false });
-        endCloudWrite(true);
         return true;
       } catch (err) {
-        console.error(`Error guardando mapeo de ${sku}:`, err);
-        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al guardar SKU');
-        showToast(`No se guardó ${sku} en Firebase (${err?.code || 'red/reglas'})`, 'error');
+        console.error('Error guardando historial:', err);
         return false;
       }
     }
 
-    // Elimina UN SOLO SKU mapeado
-    async function cloudDeleteSingleMapping(sku) {
-      const col = getMappingsColRef();
-      if (!col || !sku) return false;
-
-      beginCloudWrite('Eliminando SKU...');
-      try {
-        await col.doc(encodeDocId(sku)).delete();
-        endCloudWrite(true);
-        return true;
-      } catch (err) {
-        console.error(`Error eliminando mapeo de ${sku}:`, err);
-        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al quitar SKU');
-        return false;
-      }
-    }
-
-    // Guarda o elimina la foto de UN SOLO SKU en su propio documento (1MB disponible por foto)
-    async function cloudSaveSinglePhoto(sku, dataUrl) {
-      const col = getPhotosColRef();
-      if (!col || !sku) return false;
-
-      beginCloudWrite('Subiendo foto...');
-      try {
-        if (dataUrl) {
-          const bytes = new Blob([dataUrl]).size;
-          if (bytes > 900000) {
-            endCloudWrite(false, 'Foto > 900KB');
-            showToast('La foto supera el límite de Firestore (900 KB).', 'error');
-            return false;
-          }
-          await col.doc(encodeDocId(sku)).set({
-            sku: sku,
-            dataUrl: dataUrl,
-            updatedAt: Date.now(),
-            updatedBy: DEVICE_ID
-          }, { merge: false });
-        } else {
-          await col.doc(encodeDocId(sku)).delete();
-        }
-        endCloudWrite(true);
-        return true;
-      } catch (err) {
-        console.error(`Error guardando foto de ${sku}:`, err);
-        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error foto');
-        showToast(`No se pudo sincronizar la foto de ${sku} en Firebase`, 'error');
-        return false;
-      }
-    }
-
-    // Agrega UN evento al historial compartido (nunca pisa movimientos del otro equipo)
-    async function cloudAppendHistoryEntry(entry) {
-      const col = getHistoryColRef();
-      if (!col || !entry || !entry.id) return false;
-
-      try {
-        await col.doc(encodeDocId(entry.id)).set({
-          ...entry,
-          createdAtMs: entry.createdAtMs || Date.now(),
-          updatedBy: DEVICE_ID
-        }, { merge: false });
-        return true;
-      } catch (err) {
-        console.error('Error guardando historial en Firestore:', err);
-        return false;
-      }
-    }
-
-    // Borra mapeos, fotos e historial en la nube (cuando se reinicia desde cero)
-    async function cloudClearWorkCollections() {
+    async function cloudClearMappedItems() {
       if (!db) return;
-      beginCloudWrite('Limpiando nube...');
+      beginCloudWrite('Limpiando...');
       try {
-        const subcols = [getMappingsColRef(), getPhotosColRef(), getHistoryColRef()];
-        for (const col of subcols) {
-          if (!col) continue;
-          const snap = await col.get();
-          if (snap.empty) continue;
+        const snap = await db.collection(ITEMS_COLLECTION).get();
+        if (!snap.empty) {
           const batch = db.batch();
           snap.docs.forEach(d => batch.delete(d.ref));
           await batch.commit();
         }
+        await db.collection(META_COLLECTION).doc(HISTORY_DOC_ID).set({ entries: [], updatedAt: Date.now() });
         endCloudWrite(true);
       } catch (err) {
-        console.error('Error limpiando subcolecciones:', err);
+        console.error('Error limpiando colección:', err);
         endCloudWrite(false, 'Error limpiando');
       }
     }
 
-    // Forzar subida completa del estado actual (útil tras restaurar JSON o reintentar)
     async function forceCloudPush() {
       closeSidebarOnMobile();
       if (!db) {
-        showToast('SDK de Firebase no disponible', 'error');
+        showToast('Firebase no está disponible', 'error');
         return;
       }
       if (isDemoActive) {
-        showToast('Estás viendo la muestra local. Importa tu Excel del ERP para subir datos reales.', 'info');
+        showToast('Estás en muestra local. Importa tu Excel del ERP para subir a almacen_mapeo_items.', 'info');
         return;
       }
 
-      beginCloudWrite('Sincronizando todo...');
+      beginCloudWrite('Subiendo todo...');
       try {
-        const okMeta = await cloudSaveMetaErp(false);
-        if (!okMeta) return;
-
-        const mapCol = getMappingsColRef();
-        const photoCol = getPhotosColRef();
-        const histCol = getHistoryColRef();
-
-        const mapEntries = Object.entries(appState.mappings || {});
-        for (let i = 0; i < mapEntries.length; i += 400) {
-          const batch = db.batch();
-          mapEntries.slice(i, i + 400).forEach(([sku, m]) => {
-            batch.set(mapCol.doc(encodeDocId(sku)), {
-              sku,
-              status: m.status || 'mapped',
-              mappedDate: m.mappedDate || new Date().toISOString().slice(0, 10),
-              entries: Array.isArray(m.entries) ? m.entries : [],
-              updatedAt: Date.now(),
-              updatedBy: DEVICE_ID
-            });
-          });
-          await batch.commit();
+        await cloudSaveMetaErp(false);
+        const skus = Object.keys(appState.mappings || {});
+        for (const sku of skus) {
+          await cloudSaveSkuItem(sku, appState.mappings[sku], appState.photos[sku] || '');
         }
-
-        const photoEntries = Object.entries(appState.photos || {});
-        for (const [sku, dataUrl] of photoEntries) {
-          if (!dataUrl) continue;
-          await photoCol.doc(encodeDocId(sku)).set({
-            sku,
-            dataUrl,
-            updatedAt: Date.now(),
-            updatedBy: DEVICE_ID
-          });
-        }
-
-        const histSlice = (appState.history || []).slice(0, 150);
-        if (histSlice.length > 0) {
-          const batch = db.batch();
-          histSlice.forEach((h, idx) => {
-            const docId = h.id || `hist_${Date.now()}_${idx}`;
-            batch.set(histCol.doc(encodeDocId(docId)), {
-              ...h,
-              id: docId,
-              createdAtMs: h.createdAtMs || (Date.now() - idx),
-              updatedBy: DEVICE_ID
-            });
-          });
-          await batch.commit();
-        }
-
+        await cloudSaveHistoryLog();
         endCloudWrite(true);
-        showToast(`Sincronización completa en ${CLOUD_COLLECTION}`, 'success');
+        showToast(`Sincronizado en ${ITEMS_COLLECTION} (${skus.length} SKUs mapeados)`, 'success');
       } catch (err) {
-        console.error('Error en sincronización completa:', err);
-        endCloudWrite(false, err && err.code ? `Error (${err.code})` : 'Error al sincronizar');
-        showToast('Error al sincronizar con Firebase. Revisa reglas o conexión.', 'error');
+        console.error(err);
+        endCloudWrite(false, 'Error al subir');
+        showToast('Error al forzar subida a Firebase', 'error');
       }
     }
 
-    // Escucha en tiempo real separada por canales: Meta ERP, Mapeos, Fotos e Historial
+    // Escucha en tiempo real almacen_mapeo_items y almacen_mapeo_meta
     function subscribeToCloudState() {
-      const metaRef = getMetaDocRef();
-      const mapCol = getMappingsColRef();
-      const photoCol = getPhotosColRef();
-      const histCol = getHistoryColRef();
-
-      if (!metaRef || !mapCol || !photoCol || !histCol) {
+      if (!db) {
         setCloudBadge('Sin SDK', 'error');
         return;
       }
 
-      // 1. Escucha del catálogo ERP y sede
-      metaRef.onSnapshot(
+      db.collection(META_COLLECTION).doc(META_DOC_ID).onSnapshot(
         (docSnap) => {
-          hasReceivedInitialCloud = true;
           if (!docSnap.exists) {
-            // La nube aún está vacía: NO subimos la muestra de demo automáticamente
-            setCloudBadge(isDemoActive ? 'Lista (Muestra local)' : 'Lista (Sin datos)', 'ok');
+            if (isDemoActive) setCloudBadge('Muestra local', 'warn');
+            else setCloudBadge('Sin ERP nube', 'ok');
             return;
           }
-
           const remote = docSnap.data() || {};
           if (Array.isArray(remote.items) && remote.items.length > 0) {
             isDemoActive = false;
@@ -1038,91 +825,64 @@
           }
         },
         (err) => {
-          console.error('Error escuchando meta_erp:', err);
-          setCloudBadge(err && err.code ? `Reglas (${err.code})` : 'Sin acceso', 'error');
+          console.error('Error escuchando almacen_mapeo_meta:', err);
+          setCloudBadge(err?.code ? `Reglas (${err.code})` : 'Sin acceso', 'error');
         }
       );
 
-      // 2. Escucha en tiempo real de mapeos por SKU (si móvil guarda A-1304 y PC guarda H-8821, ambos se fusionan al instante)
-      mapCol.onSnapshot(
+      db.collection(ITEMS_COLLECTION).onSnapshot(
         (querySnap) => {
           if (querySnap.empty && isDemoActive) return;
 
           const nextMappings = {};
+          const nextPhotos = {};
+
           querySnap.forEach((doc) => {
             const d = doc.data() || {};
             const skuKey = d.sku || decodeURIComponent(doc.id);
             if (!skuKey) return;
+
             nextMappings[skuKey] = {
               status: d.status || 'mapped',
               mappedDate: d.mappedDate || '',
               entries: Array.isArray(d.entries) ? d.entries : []
             };
+            if (d.photoUrl) {
+              nextPhotos[skuKey] = d.photoUrl;
+            }
           });
 
           if (!isDemoActive || Object.keys(nextMappings).length > 0) {
             isDemoActive = false;
             appState.mappings = nextMappings;
+            appState.photos = nextPhotos;
             saveToLocalOnly();
             renderAll();
             if (activeCloudWrites === 0) setCloudBadge('Sincronizado', 'ok');
           }
         },
         (err) => {
-          console.error('Error escuchando mappings:', err);
+          console.error('Error escuchando almacen_mapeo_items:', err);
+          setCloudBadge(err?.code ? `Reglas (${err.code})` : 'Error lectura', 'error');
         }
       );
 
-      // 3. Escucha en tiempo real de fotos por SKU
-      photoCol.onSnapshot(
-        (querySnap) => {
-          if (querySnap.empty && isDemoActive) return;
-
-          const nextPhotos = {};
-          querySnap.forEach((doc) => {
-            const d = doc.data() || {};
-            const skuKey = d.sku || decodeURIComponent(doc.id);
-            if (skuKey && d.dataUrl) {
-              nextPhotos[skuKey] = d.dataUrl;
-            }
-          });
-
-          if (!isDemoActive || Object.keys(nextPhotos).length > 0) {
-            appState.photos = nextPhotos;
-            saveToLocalOnly();
-            renderAll();
-          }
-        },
-        (err) => {
-          console.error('Error escuchando photos:', err);
-        }
-      );
-
-      // 4. Escucha en tiempo real del historial compartido
-      histCol.orderBy('createdAtMs', 'desc').limit(200).onSnapshot(
-        (querySnap) => {
-          if (querySnap.empty && isDemoActive) return;
-
-          const nextHistory = [];
-          querySnap.forEach((doc) => {
-            const d = doc.data();
-            if (d) nextHistory.push(d);
-          });
-
-          if (!isDemoActive || nextHistory.length > 0) {
-            appState.history = nextHistory;
+      db.collection(META_COLLECTION).doc(HISTORY_DOC_ID).onSnapshot(
+        (docSnap) => {
+          if (!docSnap.exists) return;
+          const d = docSnap.data() || {};
+          if (Array.isArray(d.entries) && (!isDemoActive || d.entries.length > 0)) {
+            appState.history = d.entries;
             saveToLocalOnly();
             updateMenuAndBadges();
           }
         },
-        (err) => {
-          console.error('Error escuchando history:', err);
-        }
+        () => {}
       );
     }
 
     // =========================================================================
-    // CONSTANTES Y ESTADO GLOBAL DE LA APLICACIÓN
+    // CONSTANTES Y ESTADO GLOBAL
     // =========================================================================
     const STORAGE_KEY = 'almacen_mapeo_v4';
     const LEGACY_STORAGE_KEY = 'almacen_mapeo_v3';
@@ -1139,7 +899,6 @@
 
     let uiState = {
       view: 'mapeo',
-      scope: 'todos',
       search: '',
       status: 'all',
       zone: 'ALL',
@@ -1157,17 +916,11 @@
       sidebarCollapsedDesktop: false
     };
 
-    // =========================================================================
-    // MENÚ LATERAL IZQUIERDO RETRÁCTIL
-    // =========================================================================
-    function isDesktop() {
-      return window.innerWidth >= 1024;
-    }
+    function isDesktop() { return window.innerWidth >= 1024; }
 
     function applySidebarState() {
       const sidebar = document.getElementById('leftSidebar');
       const backdrop = document.getElementById('sidebarBackdrop');
-
       if (isDesktop()) {
         backdrop.classList.add('hidden');
         if (uiState.sidebarCollapsedDesktop) {
@@ -1185,7 +938,6 @@
     function toggleSidebar() {
       const sidebar = document.getElementById('leftSidebar');
       const backdrop = document.getElementById('sidebarBackdrop');
-
       if (isDesktop()) {
         uiState.sidebarCollapsedDesktop = !uiState.sidebarCollapsedDesktop;
         applySidebarState();
@@ -1202,27 +954,19 @@
     }
 
     function closeSidebar() {
-      const sidebar = document.getElementById('leftSidebar');
-      const backdrop = document.getElementById('sidebarBackdrop');
-      sidebar.classList.add('-translate-x-full');
-      backdrop.classList.add('hidden');
+      document.getElementById('leftSidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
     }
 
     function closeSidebarOnMobile() {
-      if (!isDesktop()) {
-        closeSidebar();
-      }
+      if (!isDesktop()) closeSidebar();
     }
 
     window.addEventListener('resize', applySidebarState);
 
-    // =========================================================================
-    // AJUSTE DE MODAL CUANDO SE ABRE EL TECLADO EN MÓVIL
-    // =========================================================================
     function syncModalToViewport() {
       const modal = document.getElementById('mapModal');
       if (!modal || modal.classList.contains('hidden')) return;
-
       const vv = window.visualViewport;
       if (vv) {
         modal.style.height = `${vv.height}px`;
@@ -1249,9 +993,6 @@
       }
     });
 
-    // =========================================================================
-    // DATOS DE MUESTRA INICIALES (SOLO EN MEMORIA LOCAL, NUNCA PISAN NUBE)
-    // =========================================================================
     function daysAgoISO(days) {
       const d = new Date();
       d.setDate(d.getDate() - days);
@@ -1271,39 +1012,17 @@
 
     function getDemoMappings() {
       return {
-        'A-1304': {
-          status: 'mapped',
-          mappedDate: daysAgoISO(5),
-          entries: [
-            { zone: 'A', boxes: 4, perBox: 12, loose: 2 }
-          ]
-        },
-        'H-8821': {
-          status: 'mapped',
-          mappedDate: daysAgoISO(12),
-          entries: [
-            { zone: 'C', boxes: 6, perBox: 12, loose: 0 },
-            { zone: 'Nivel 1', boxes: 2, perBox: 12, loose: 0 }
-          ]
-        }
+        'A-1304': { status: 'mapped', mappedDate: daysAgoISO(5), entries: [{ zone: 'A', boxes: 4, perBox: 12, loose: 2 }] },
+        'H-8821': { status: 'mapped', mappedDate: daysAgoISO(12), entries: [{ zone: 'C', boxes: 6, perBox: 12, loose: 0 }, { zone: 'Nivel 1', boxes: 2, perBox: 12, loose: 0 }] }
       };
     }
 
-    // =========================================================================
-    // PERSISTENCIA LOCAL + RESPALDO JSON (PC <-> MÓVIL)
-    // =========================================================================
-    function saveToLocalOnly(options = {}) {
+    function saveToLocalOnly() {
       if (isDemoActive) return true;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         return true;
       } catch (e) {
-        console.warn('No se pudo guardar en localStorage:', e);
-        if (options.onQuotaExceeded) {
-          options.onQuotaExceeded();
-        } else {
-          showToast('Espacio local del navegador lleno. Tus datos igual suben a Firebase.', 'info');
-        }
         return false;
       }
     }
@@ -1313,24 +1032,19 @@
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-            const isSample = String(parsed.sede || '').includes('MUESTRA');
-            if (!isSample) {
-              isDemoActive = false;
-              appState = {
-                sede: parsed.sede || 'COMAS',
-                items: parsed.items,
-                mappings: parsed.mappings || {},
-                photos: parsed.photos || {},
-                history: Array.isArray(parsed.history) ? parsed.history : []
-              };
-              return true;
-            }
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0 && !String(parsed.sede || '').includes('MUESTRA')) {
+            isDemoActive = false;
+            appState = {
+              sede: parsed.sede || 'COMAS',
+              items: parsed.items,
+              mappings: parsed.mappings || {},
+              photos: parsed.photos || {},
+              history: Array.isArray(parsed.history) ? parsed.history : []
+            };
+            return true;
           }
         }
-      } catch (e) {
-        console.warn('Error al leer localStorage:', e);
-      }
+      } catch (_) {}
       return false;
     }
 
@@ -1341,20 +1055,18 @@
         items: getDemoItems(),
         mappings: getDemoMappings(),
         photos: {},
-        history: [
-          {
-            id: 'init-1',
-            createdAtMs: Date.now(),
-            timestamp: 'Hoy · Mapeo inicial',
-            sku: 'A-1304',
-            product: 'TRAPEADOR MICROFIBRA GIRATORIO CON BALDE',
-            zonesText: 'A (50)',
-            beforeUnits: 0,
-            afterUnits: 50,
-            diffUnits: 50,
-            type: 'Mapeo'
-          }
-        ]
+        history: [{
+          id: 'init-1',
+          createdAtMs: Date.now(),
+          timestamp: 'Hoy · Mapeo inicial',
+          sku: 'A-1304',
+          product: 'TRAPEADOR MICROFIBRA GIRATORIO CON BALDE',
+          zonesText: 'A (50)',
+          beforeUnits: 0,
+          afterUnits: 50,
+          diffUnits: 50,
+          type: 'Mapeo'
+        }]
       };
       uiState.page = 1;
       closeResetConfirm();
@@ -1370,8 +1082,8 @@
       saveToLocalOnly();
       closeResetConfirm();
       renderAll();
-      await cloudClearWorkCollections();
-      showToast('Mapeos, fotos e historial reiniciados en local y nube', 'info');
+      await cloudClearMappedItems();
+      showToast('Mapeos e historial reiniciados en local y nube', 'info');
     }
 
     function exportBackupJson() {
@@ -1379,15 +1091,14 @@
         const blob = new Blob([JSON.stringify(appState)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const dateStr = new Date().toISOString().slice(0, 10);
         a.href = url;
-        a.download = `Respaldo_Almacen_${dateStr}.json`;
+        a.download = `Respaldo_Almacen_${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('Respaldo JSON descargado (listo para móvil o PC)', 'success');
-      } catch (err) {
+        showToast('Respaldo JSON descargado', 'success');
+      } catch (_) {
         showToast('Error al generar respaldo JSON', 'error');
       }
     }
@@ -1400,7 +1111,7 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (!parsed || !Array.isArray(parsed.items)) {
-            showToast('El archivo JSON no es un respaldo válido', 'error');
+            showToast('El archivo JSON no es válido', 'error');
             return;
           }
           isDemoActive = false;
@@ -1415,9 +1126,9 @@
           closeResetConfirm();
           renderAll();
           await forceCloudPush();
-          showToast(`Respaldo restaurado y sincronizado (${appState.items.length} SKUs)`, 'success');
-        } catch (err) {
-          showToast('Error al leer el respaldo JSON', 'error');
+          showToast('Respaldo restaurado y subido a almacen_mapeo_items', 'success');
+        } catch (_) {
+          showToast('Error al leer JSON', 'error');
         } finally {
           event.target.value = '';
         }
@@ -1426,14 +1137,14 @@
     });
 
     // =========================================================================
-    // COMPRESIÓN Y GESTIÓN DE FOTOS (SUBIR, DRAG & DROP, PEGAR CTRL+V)
+    // FOTOS
     // =========================================================================
     document.getElementById('modalPhotoInput').addEventListener('change', handleModalPhotoUpload);
 
-    function compressImageFile(file, maxDimension = 680, quality = 0.72) {
+    function compressImageFile(file, maxDimension = 640, quality = 0.7) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type.startsWith('image/')) {
-          reject(new Error('El archivo seleccionado no es una imagen válida.'));
+          reject(new Error('Archivo de imagen no válido.'));
           return;
         }
         const reader = new FileReader();
@@ -1453,29 +1164,25 @@
             const canvas = document.createElement('canvas');
             canvas.width = Math.max(1, width);
             canvas.height = Math.max(1, height);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = () => reject(new Error('No se pudo cargar la imagen.'));
           img.src = ev.target.result;
         };
-        reader.onerror = () => reject(new Error('Error al leer la imagen.'));
+        reader.onerror = () => reject(new Error('Error al leer imagen.'));
         reader.readAsDataURL(file);
       });
     }
 
     async function processImageToDataUrl(file) {
       if (!file) return null;
-      if (file.size > 15 * 1024 * 1024) {
-        throw new Error('La imagen supera los 15 MB. Elige una foto más ligera.');
+      if (file.size > 15 * 1024 * 1024) throw new Error('Imagen supera 15 MB.');
+      const compressed = await compressImageFile(file, 640, 0.7);
+      if (Math.round((compressed.length * 3) / 4) > 320 * 1024) {
+        return await compressImageFile(file, 480, 0.6);
       }
-      const compressedUrl = await compressImageFile(file, 680, 0.72);
-      const approxBytes = Math.round((compressedUrl.length * 3) / 4);
-      if (approxBytes > 340 * 1024) {
-        return await compressImageFile(file, 500, 0.62);
-      }
-      return compressedUrl;
+      return compressed;
     }
 
     async function handleModalPhotoUpload(event) {
@@ -1484,92 +1191,57 @@
       try {
         uiState.modalPhotoDataUrl = await processImageToDataUrl(file);
         renderModalPhotoPreview();
-        showToast('Foto cargada. Pulsa Guardar.', 'info');
+        showToast('Foto lista. Pulsa Guardar.', 'info');
       } catch (err) {
-        showToast(err.message || 'No se pudo procesar la foto', 'error');
+        showToast(err.message || 'Error al procesar foto', 'error');
       } finally {
         event.target.value = '';
       }
     }
 
-    function handleModalPhotoDragOver(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      const el = document.getElementById('modalPrimarySplit');
-      if (el) el.classList.add('border-indigo-400', 'bg-indigo-950/30');
-    }
+    function handleModalPhotoDragOver(e) { e.preventDefault(); e.stopPropagation(); document.getElementById('modalPrimarySplit')?.classList.add('border-indigo-400', 'bg-indigo-950/30'); }
+    function handleModalPhotoDragLeave(e) { e.preventDefault(); e.stopPropagation(); document.getElementById('modalPrimarySplit')?.classList.remove('border-indigo-400', 'bg-indigo-950/30'); }
 
-    function handleModalPhotoDragLeave(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      const el = document.getElementById('modalPrimarySplit');
-      if (el) el.classList.remove('border-indigo-400', 'bg-indigo-950/30');
-    }
-
-    async function handleModalPhotoDrop(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      const el = document.getElementById('modalPrimarySplit');
-      if (el) el.classList.remove('border-indigo-400', 'bg-indigo-950/30');
-
-      const files = event.dataTransfer && event.dataTransfer.files;
-      const imageFile = files ? Array.from(files).find(f => f.type.startsWith('image/')) : null;
-      if (!imageFile) {
-        showToast('Suelta una imagen válida (JPG, PNG, WEBP)', 'error');
-        return;
-      }
+    async function handleModalPhotoDrop(e) {
+      e.preventDefault(); e.stopPropagation();
+      document.getElementById('modalPrimarySplit')?.classList.remove('border-indigo-400', 'bg-indigo-950/30');
+      const imgFile = e.dataTransfer?.files ? Array.from(e.dataTransfer.files).find(f => f.type.startsWith('image/')) : null;
+      if (!imgFile) { showToast('Suelta una imagen válida', 'error'); return; }
       try {
-        uiState.modalPhotoDataUrl = await processImageToDataUrl(imageFile);
+        uiState.modalPhotoDataUrl = await processImageToDataUrl(imgFile);
         renderModalPhotoPreview();
         showToast('Imagen cargada. Pulsa Guardar.', 'success');
       } catch (err) {
-        showToast(err.message || 'No se pudo cargar la imagen', 'error');
+        showToast(err.message || 'Error al cargar imagen', 'error');
       }
     }
 
-    function handleCardPhotoDragOver(event, el) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (el) el.classList.add('ring-2', 'ring-cyan-400', 'border-cyan-400');
-    }
+    function handleCardPhotoDragOver(e, el) { e.preventDefault(); e.stopPropagation(); el?.classList.add('ring-2', 'ring-cyan-400', 'border-cyan-400'); }
+    function handleCardPhotoDragLeave(e, el) { e.preventDefault(); e.stopPropagation(); el?.classList.remove('ring-2', 'ring-cyan-400', 'border-cyan-400'); }
 
-    function handleCardPhotoDragLeave(event, el) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (el) el.classList.remove('ring-2', 'ring-cyan-400', 'border-cyan-400');
-    }
-
-    async function handleCardPhotoDrop(event, sku, el) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (el) el.classList.remove('ring-2', 'ring-cyan-400', 'border-cyan-400');
-
-      if (isDemoActive) {
-        showToast('Importa tu Excel del ERP antes de guardar fotos.', 'info');
-        return;
-      }
-
-      const files = event.dataTransfer && event.dataTransfer.files;
-      const imageFile = files ? Array.from(files).find(f => f.type.startsWith('image/')) : null;
-      if (!imageFile) {
-        showToast('Suelta un archivo de imagen sobre el recuadro', 'error');
-        return;
-      }
+    async function handleCardPhotoDrop(e, sku, el) {
+      e.preventDefault(); e.stopPropagation();
+      el?.classList.remove('ring-2', 'ring-cyan-400', 'border-cyan-400');
+      if (isDemoActive) { showToast('Importa tu Excel del ERP antes de guardar fotos.', 'info'); return; }
+      const imgFile = e.dataTransfer?.files ? Array.from(e.dataTransfer.files).find(f => f.type.startsWith('image/')) : null;
+      if (!imgFile) { showToast('Suelta una imagen válida', 'error'); return; }
       try {
-        const dataUrl = await processImageToDataUrl(imageFile);
+        const dataUrl = await processImageToDataUrl(imgFile);
         appState.photos[sku] = dataUrl;
+        const mapObj = appState.mappings[sku] || { status: 'mapped', mappedDate: new Date().toISOString().slice(0, 10), entries: [] };
+        appState.mappings[sku] = mapObj;
         saveToLocalOnly();
         renderAll();
-        await cloudSaveSinglePhoto(sku, dataUrl);
-        showToast(`Foto actualizada para ${sku}`, 'success');
+        await cloudSaveSkuItem(sku, mapObj, dataUrl);
+        showToast(`Foto guardada en almacen_mapeo_items (${sku})`, 'success');
       } catch (err) {
-        showToast(err.message || 'No se pudo cargar la foto', 'error');
+        showToast(err.message || 'Error al guardar foto', 'error');
       }
     }
 
     document.addEventListener('paste', async (event) => {
       if (!uiState.activeSku) return;
-      const items = event.clipboardData && event.clipboardData.items;
+      const items = event.clipboardData?.items;
       if (!items) return;
       for (const item of items) {
         if (item.type && item.type.startsWith('image/')) {
@@ -1578,9 +1250,9 @@
             try {
               uiState.modalPhotoDataUrl = await processImageToDataUrl(blob);
               renderModalPhotoPreview();
-              showToast('Imagen pegada desde portapapeles', 'info');
+              showToast('Imagen pegada. Pulsa Guardar.', 'info');
             } catch (err) {
-              showToast(err.message || 'No se pudo pegar la imagen', 'error');
+              showToast(err.message || 'Error al pegar imagen', 'error');
             }
           }
           break;
@@ -1588,16 +1260,12 @@
       }
     });
 
-    function removeModalPhoto() {
-      uiState.modalPhotoDataUrl = null;
-      renderModalPhotoPreview();
-    }
+    function removeModalPhoto() { uiState.modalPhotoDataUrl = null; renderModalPhotoPreview(); }
 
     function renderModalPhotoPreview() {
       const imgEl = document.getElementById('modalPhotoImg');
       const placeholderEl = document.getElementById('modalPhotoPlaceholder');
       const removeBtn = document.getElementById('btnRemovePhoto');
-
       if (uiState.modalPhotoDataUrl) {
         imgEl.src = uiState.modalPhotoDataUrl;
         imgEl.classList.remove('hidden');
@@ -1613,20 +1281,18 @@
 
     function openPhotoLightbox(src) {
       if (!src) return;
-      const lb = document.getElementById('photoLightbox');
       document.getElementById('photoLightboxImg').src = src;
-      lb.classList.remove('hidden');
-      lb.classList.add('flex');
+      const lb = document.getElementById('photoLightbox');
+      lb.classList.remove('hidden'); lb.classList.add('flex');
     }
 
     function closePhotoLightbox() {
       const lb = document.getElementById('photoLightbox');
-      lb.classList.add('hidden');
-      lb.classList.remove('flex');
+      lb.classList.add('hidden'); lb.classList.remove('flex');
     }
 
     // =========================================================================
-    // IMPORTACIÓN Y ACTUALIZACIÓN INCREMENTAL DE EXCEL DEL ERP (SheetJS)
+    // IMPORTACIÓN EXCEL
     // =========================================================================
     document.getElementById('excelInput').addEventListener('change', (e) => {
       closeSidebarOnMobile();
@@ -1634,65 +1300,41 @@
     });
 
     function parseExcelDateCell(rawVal) {
-      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
+      if (!rawVal && rawVal !== 0) return '';
       if (typeof rawVal === 'number' && rawVal > 20000 && rawVal < 80000) {
-        const utcDays = Math.floor(rawVal - 25569);
-        const d = new Date(utcDays * 86400 * 1000);
+        const d = new Date(Math.floor(rawVal - 25569) * 86400 * 1000);
         if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
       }
       const str = String(rawVal).trim();
       const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-      if (dmy) {
-        const day = dmy[1].padStart(2, '0');
-        const month = dmy[2].padStart(2, '0');
-        const year = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
-        return `${year}-${month}-${day}`;
-      }
+      if (dmy) return `${dmy[3].length === 2 ? '20' + dmy[3] : dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
       const ymd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-      if (ymd) {
-        return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
-      }
+      if (ymd) return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
       return '';
     }
 
     function handleExcelUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = function (e) {
         try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const firstSheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[firstSheetName];
-
-          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
-          if (!rows || rows.length < 2) {
-            showToast('El archivo no contiene filas válidas', 'error');
-            return;
-          }
+          const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '' });
+          if (!rows || rows.length < 2) { showToast('Archivo sin filas válidas', 'error'); return; }
 
           let detectedSede = file.name.replace(/\.[^/.]+$/, '');
-          const firstRowStr = rows[0].join(' ');
-          const sedeMatch = firstRowStr.match(/REPORTE DE STOCK\s*-\s*([^-]+)/i);
-          if (sedeMatch && sedeMatch[1]) {
-            detectedSede = sedeMatch[1].trim().toUpperCase();
-          }
+          const sedeMatch = rows[0].join(' ').match(/REPORTE DE STOCK\s*-\s*([^-]+)/i);
+          if (sedeMatch && sedeMatch[1]) detectedSede = sedeMatch[1].trim().toUpperCase();
 
           let headerRowIndex = -1;
           for (let i = 0; i < Math.min(rows.length, 10); i++) {
-            const normalizedCells = rows[i].map(c => String(c).trim().toLowerCase());
-            if (normalizedCells.includes('sku') && (normalizedCells.includes('stock total') || normalizedCells.includes('stock disponible'))) {
-              headerRowIndex = i;
-              break;
+            const norm = rows[i].map(c => String(c).trim().toLowerCase());
+            if (norm.includes('sku') && (norm.includes('stock total') || norm.includes('stock disponible'))) {
+              headerRowIndex = i; break;
             }
           }
-
-          if (headerRowIndex === -1) {
-            showToast('No se hallaron las columnas "SKU" y "Stock Total"', 'error');
-            return;
-          }
+          if (headerRowIndex === -1) { showToast('No se hallaron columnas "SKU" y "Stock Total"', 'error'); return; }
 
           const headers = rows[headerRowIndex].map(h => String(h).trim().toLowerCase());
           const idxSku = headers.indexOf('sku');
@@ -1710,11 +1352,9 @@
           for (let r = headerRowIndex + 1; r < rows.length; r++) {
             const row = rows[r];
             if (!row || row.length === 0) continue;
+            const skuKey = String(row[idxSku] ?? '').trim().toUpperCase();
+            if (!skuKey) continue;
 
-            const rawSku = String(row[idxSku] ?? '').trim();
-            if (!rawSku) continue;
-
-            const skuKey = rawSku.toUpperCase();
             const barcode = idxBarcode !== -1 ? String(row[idxBarcode] ?? '').trim() : '';
             const product = idxProduct !== -1 ? String(row[idxProduct] ?? '').trim() : 'SIN DESCRIPCIÓN';
             const provider = idxProvider !== -1 ? String(row[idxProvider] ?? '').trim() : '';
@@ -1725,18 +1365,8 @@
 
             if (!mapBySku.has(skuKey)) {
               mapBySku.set(skuKey, {
-                sku: skuKey,
-                barcode,
-                product,
-                provider,
-                erpAlmacen: 0,
-                erpP1: 0,
-                erpP2: 0,
-                erpP3: 0,
-                erpRec: 0,
-                erpMerma: 0,
-                erpTotal: 0,
-                erpInitialTotal: 0,
+                sku: skuKey, barcode, product, provider,
+                erpAlmacen: 0, erpP1: 0, erpP2: 0, erpP3: 0, erpRec: 0, erpMerma: 0, erpTotal: 0, erpInitialTotal: 0,
                 erpEntryDate: parsedDate || todayISO
               });
             }
@@ -1744,55 +1374,36 @@
             const item = mapBySku.get(skuKey);
             if (!item.barcode && barcode) item.barcode = barcode;
             if (item.product === 'SIN DESCRIPCIÓN' && product) item.product = product;
-            if (parsedDate && (!item.erpEntryDate || parsedDate > item.erpEntryDate)) {
-              item.erpEntryDate = parsedDate;
-            }
+            if (parsedDate && (!item.erpEntryDate || parsedDate > item.erpEntryDate)) item.erpEntryDate = parsedDate;
 
-            const combinedLoc = `${almacenVal} | ${areaVal}`;
-            if (combinedLoc.includes('MERMA')) {
-              item.erpMerma += stockNum;
-            } else if (almacenVal.includes('PRINCIPAL') || areaVal === 'ALMACÉN' || areaVal === 'ALMACEN') {
-              item.erpAlmacen += stockNum;
-            } else if (areaVal === 'PISO1' || areaVal === 'PISO 1') {
-              item.erpP1 += stockNum;
-            } else if (areaVal === 'PISO2' || areaVal === 'PISO 2') {
-              item.erpP2 += stockNum;
-            } else if (areaVal === 'PISO3' || areaVal === 'PISO 3') {
-              item.erpP3 += stockNum;
-            } else if (areaVal.includes('RECEP')) {
-              item.erpRec += stockNum;
-            } else {
-              item.erpRec += stockNum;
-            }
+            const loc = `${almacenVal} | ${areaVal}`;
+            if (loc.includes('MERMA')) item.erpMerma += stockNum;
+            else if (almacenVal.includes('PRINCIPAL') || areaVal === 'ALMACÉN' || areaVal === 'ALMACEN') item.erpAlmacen += stockNum;
+            else if (areaVal === 'PISO1' || areaVal === 'PISO 1') item.erpP1 += stockNum;
+            else if (areaVal === 'PISO2' || areaVal === 'PISO 2') item.erpP2 += stockNum;
+            else if (areaVal === 'PISO3' || areaVal === 'PISO 3') item.erpP3 += stockNum;
+            else item.erpRec += stockNum;
 
             item.erpTotal += stockNum;
             item.erpInitialTotal = item.erpTotal;
           }
 
           const consolidatedItems = Array.from(mapBySku.values());
-          if (consolidatedItems.length === 0) {
-            showToast('No se encontraron SKUs válidos en el archivo', 'error');
-            return;
-          }
+          if (consolidatedItems.length === 0) { showToast('No se encontraron SKUs válidos', 'error'); return; }
 
-          uiState.pendingImportData = {
-            sede: detectedSede,
-            items: consolidatedItems
-          };
-
+          uiState.pendingImportData = { sede: detectedSede, items: consolidatedItems };
           const hasExistingRealWork = !isDemoActive && (Object.keys(appState.mappings).length > 0 || Object.keys(appState.photos).length > 0);
           if (hasExistingRealWork) {
             document.getElementById('importChoiceSummary').textContent =
-              `Archivo listo con ${consolidatedItems.length.toLocaleString()} SKUs (${detectedSede}). Ya tienes ${Object.keys(appState.mappings).length} productos mapeados en almacén.`;
-            const modal = document.getElementById('importChoiceModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+              `Archivo listo con ${consolidatedItems.length.toLocaleString()} SKUs (${detectedSede}). Ya tienes ${Object.keys(appState.mappings).length} productos mapeados.`;
+            const m = document.getElementById('importChoiceModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
           } else {
             applyPendingImport('reset');
           }
         } catch (err) {
           console.error(err);
-          showToast('Error al leer el archivo Excel', 'error');
+          showToast('Error al leer Excel', 'error');
         } finally {
           event.target.value = '';
         }
@@ -1802,109 +1413,72 @@
 
     function cancelPendingImport() {
       uiState.pendingImportData = null;
-      const modal = document.getElementById('importChoiceModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      const m = document.getElementById('importChoiceModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
     }
 
     async function applyPendingImport(mode) {
       if (!uiState.pendingImportData) return;
       const { sede, items } = uiState.pendingImportData;
-
       uiState.pendingImportData = null;
-      const modal = document.getElementById('importChoiceModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-
+      const m = document.getElementById('importChoiceModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
       isDemoActive = false;
 
       if (mode === 'update') {
         const prevMap = new Map(appState.items.map(i => [i.sku, i]));
-        const mergedItems = items.map(newItem => {
-          const oldItem = prevMap.get(newItem.sku);
-          if (oldItem) {
-            const initialTotal = oldItem.erpInitialTotal !== undefined ? oldItem.erpInitialTotal : oldItem.erpTotal;
-            const entryDate = oldItem.erpEntryDate || newItem.erpEntryDate;
-            return {
-              ...newItem,
-              erpInitialTotal: Math.max(initialTotal, newItem.erpTotal),
-              erpEntryDate: entryDate
-            };
+        appState.sede = sede;
+        appState.items = items.map(newItem => {
+          const old = prevMap.get(newItem.sku);
+          if (old) {
+            const initTot = old.erpInitialTotal !== undefined ? old.erpInitialTotal : old.erpTotal;
+            return { ...newItem, erpInitialTotal: Math.max(initTot, newItem.erpTotal), erpEntryDate: old.erpEntryDate || newItem.erpEntryDate };
           }
           return newItem;
         });
-
-        appState.sede = sede;
-        appState.items = mergedItems;
         uiState.page = 1;
         saveToLocalOnly();
         renderAll();
         await cloudSaveMetaErp(false);
-        showToast(`ERP actualizado (${mergedItems.length.toLocaleString()} SKUs). Mapeo y fotos conservados.`, 'success');
+        showToast(`ERP actualizado (${appState.items.length} SKUs). Mapeo conservado.`, 'success');
       } else {
-        appState = {
-          sede,
-          items,
-          mappings: {},
-          photos: {},
-          history: []
-        };
+        appState = { sede, items, mappings: {}, photos: {}, history: [] };
         uiState.page = 1;
         saveToLocalOnly();
         renderAll();
-        await cloudClearWorkCollections();
+        await cloudClearMappedItems();
         await cloudSaveMetaErp(false);
-        showToast(`Importados ${items.length.toLocaleString()} SKUs limpios a Firebase v2`, 'success');
+        showToast(`Importados ${items.length} SKUs a Firebase`, 'success');
       }
     }
 
     // =========================================================================
-    // CÁLCULOS DE MAPEO, QUIEBRE Y ANTIGÜEDAD
+    // CÁLCULOS Y VISTAS
     // =========================================================================
     function calcEntriesUnits(entries) {
       if (!Array.isArray(entries)) return 0;
-      return entries.reduce((acc, e) => {
-        const boxes = Math.max(0, parseInt(e.boxes, 10) || 0);
-        const perBox = Math.max(0, parseInt(e.perBox, 10) || 0);
-        const loose = Math.max(0, parseInt(e.loose, 10) || 0);
-        return acc + (boxes * perBox) + loose;
-      }, 0);
+      return entries.reduce((acc, e) => acc + ((Math.max(0, parseInt(e.boxes, 10) || 0)) * (Math.max(0, parseInt(e.perBox, 10) || 0))) + (Math.max(0, parseInt(e.loose, 10) || 0)), 0);
     }
 
     function getSkuMetrics(item) {
       const mapData = appState.mappings[item.sku];
       const isMapped = Boolean(mapData);
-
-      let physicalAlmacen = 0;
-      let totalBoxes = 0;
-      let totalLoose = 0;
-      let locationsText = [];
-
+      let physicalAlmacen = 0, totalBoxes = 0, totalLoose = 0, locationsText = [];
       if (mapData && Array.isArray(mapData.entries)) {
         mapData.entries.forEach(entry => {
           const boxes = Math.max(0, parseInt(entry.boxes, 10) || 0);
           const perBox = Math.max(0, parseInt(entry.perBox, 10) || 0);
           const loose = Math.max(0, parseInt(entry.loose, 10) || 0);
           const lineTotal = (boxes * perBox) + loose;
-
-          physicalAlmacen += lineTotal;
-          totalBoxes += boxes;
-          totalLoose += loose;
-
+          physicalAlmacen += lineTotal; totalBoxes += boxes; totalLoose += loose;
           locationsText.push(`${entry.zone} (${lineTotal})`);
         });
       }
-
-      const quiebrePiso = isMapped ? (item.erpTotal - physicalAlmacen) : null;
-
       return {
         isMapped,
         mappedDate: mapData ? (mapData.mappedDate || '') : '',
-        physicalAlmacen,
-        totalBoxes,
-        totalLoose,
-        locationsText,
-        quiebrePiso,
+        physicalAlmacen, totalBoxes, totalLoose, locationsText,
+        quiebrePiso: isMapped ? (item.erpTotal - physicalAlmacen) : null,
         entries: mapData ? mapData.entries : []
       };
     }
@@ -1913,204 +1487,110 @@
       if (!isoDateStr) return 0;
       const parsed = new Date(`${isoDateStr}T00:00:00`);
       if (isNaN(parsed.getTime())) return 0;
-      const now = new Date();
-      const diffMs = now.getTime() - parsed.getTime();
-      return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+      return Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 86400000));
     }
 
-    // =========================================================================
-    // FILTRADO EN TIEMPO REAL — PESTAÑA 1: MAPEO
-    // =========================================================================
     function getFilteredMapeoItems() {
       const q = uiState.search.trim().toLowerCase();
-
       return appState.items.filter(item => {
-        if (q) {
-          const matchSku = item.sku.toLowerCase().includes(q);
-          const matchBarcode = item.barcode.toLowerCase().includes(q);
-          const matchProd = item.product.toLowerCase().includes(q);
-          if (!matchSku && !matchBarcode && !matchProd) return false;
-        }
-
-        const metrics = getSkuMetrics(item);
-
-        if (uiState.status === 'pending' && metrics.isMapped) return false;
-        if (uiState.status === 'mapped' && !metrics.isMapped) return false;
-        if (uiState.status === 'quiebre' && (!metrics.isMapped || metrics.quiebrePiso <= 0)) return false;
-        if (uiState.status === 'zero_almacen' && (!metrics.isMapped || metrics.physicalAlmacen !== 0)) return false;
-
+        if (q && !(item.sku.toLowerCase().includes(q) || item.barcode.toLowerCase().includes(q) || item.product.toLowerCase().includes(q))) return false;
+        const m = getSkuMetrics(item);
+        if (uiState.status === 'pending' && m.isMapped) return false;
+        if (uiState.status === 'mapped' && !m.isMapped) return false;
+        if (uiState.status === 'quiebre' && (!m.isMapped || m.quiebrePiso <= 0)) return false;
+        if (uiState.status === 'zero_almacen' && (!m.isMapped || m.physicalAlmacen !== 0)) return false;
         if (uiState.zone !== 'ALL') {
-          if (uiState.zone === 'UNASSIGNED') {
-            if (metrics.isMapped) return false;
-          } else {
-            if (!metrics.isMapped || !metrics.entries.some(e => e.zone === uiState.zone)) return false;
-          }
+          if (uiState.zone === 'UNASSIGNED') { if (m.isMapped) return false; }
+          else if (!m.isMapped || !m.entries.some(e => e.zone === uiState.zone)) return false;
         }
-
         return true;
       });
     }
 
-    // =========================================================================
-    // FILTRADO EN TIEMPO REAL — PESTAÑA 2: ALMACÉN INVENTARIO
-    // =========================================================================
     function getFilteredInventarioAlmacen() {
       const q = uiState.invSearch.trim().toLowerCase();
-
-      return appState.items
-        .map(item => ({ item, metrics: getSkuMetrics(item) }))
-        .filter(({ item, metrics }) => {
-          if (!metrics.isMapped) return false;
-
-          if (uiState.invZone !== 'ALL') {
-            const hasZone = metrics.entries.some(e => e.zone === uiState.invZone);
-            if (!hasZone) return false;
-          }
-
-          if (q) {
-            const matchSku = item.sku.toLowerCase().includes(q);
-            const matchBarcode = item.barcode.toLowerCase().includes(q);
-            const matchProd = item.product.toLowerCase().includes(q);
-            if (!matchSku && !matchBarcode && !matchProd) return false;
-          }
-
-          return true;
-        });
+      return appState.items.map(item => ({ item, metrics: getSkuMetrics(item) })).filter(({ item, metrics }) => {
+        if (!metrics.isMapped) return false;
+        if (uiState.invZone !== 'ALL' && !metrics.entries.some(e => e.zone === uiState.invZone)) return false;
+        if (q && !(item.sku.toLowerCase().includes(q) || item.barcode.toLowerCase().includes(q) || item.product.toLowerCase().includes(q))) return false;
+        return true;
+      });
     }
 
-    // =========================================================================
-    // RENDERIZADO GENERAL
-    // =========================================================================
     function renderAll() {
       document.getElementById('sedeBadge').textContent = appState.sede;
       updateMenuAndBadges();
       renderKPIs();
-
-      if (uiState.view === 'mapeo') {
-        renderMapeoList();
-      } else if (uiState.view === 'inventario_almacen') {
-        renderInventarioAlmacen();
-      } else {
-        renderRotacionView();
-      }
+      if (uiState.view === 'mapeo') renderMapeoList();
+      else if (uiState.view === 'inventario_almacen') renderInventarioAlmacen();
+      else renderRotacionView();
     }
 
     function updateMenuAndBadges() {
-      const mappedSkusCount = Object.keys(appState.mappings).length;
-      const historyCount = appState.history.length;
+      const mappedCount = Object.keys(appState.mappings).length;
+      const histCount = appState.history.length;
       const oldCount = appState.items.filter(i => getDaysSince(i.erpEntryDate) > 90).length;
-
-      document.getElementById('menuCountAlmacen').textContent = mappedSkusCount.toLocaleString();
-      document.getElementById('menuCountHistory').textContent = historyCount.toLocaleString();
-      document.getElementById('headerHistoryBadge').textContent = historyCount.toLocaleString();
-      document.getElementById('invHistoryCount').textContent = historyCount.toLocaleString();
+      document.getElementById('menuCountAlmacen').textContent = mappedCount.toLocaleString();
+      document.getElementById('menuCountHistory').textContent = histCount.toLocaleString();
+      document.getElementById('headerHistoryBadge').textContent = histCount.toLocaleString();
+      document.getElementById('invHistoryCount').textContent = histCount.toLocaleString();
       document.getElementById('menuCountOld').textContent = oldCount.toLocaleString();
 
-      const isMapeo = uiState.view === 'mapeo';
-      const isInv = uiState.view === 'inventario_almacen';
-      const isRot = uiState.view === 'rotacion';
-
-      const activeTitle = isMapeo
-        ? 'Mapeo'
-        : isInv
-          ? 'Almacén Inventario'
-          : 'Rotación / Antigüedad';
-
-      document.getElementById('currentViewTitle').textContent = activeTitle;
-
-      document.getElementById('headerSubtitle').textContent = isMapeo
-        ? 'Mapeo inicial y cálculo automático de quiebre vs. ERP'
-        : isInv
-          ? 'Stock físico por zona y descuento/ajuste de mercadería'
-          : 'Antigüedad desde ingreso ERP, fecha de mapeo y movimiento';
-
+      const isMapeo = uiState.view === 'mapeo', isInv = uiState.view === 'inventario_almacen', isRot = uiState.view === 'rotacion';
+      document.getElementById('currentViewTitle').textContent = isMapeo ? 'Mapeo' : (isInv ? 'Almacén Inventario' : 'Rotación / Antigüedad');
+      document.getElementById('headerSubtitle').textContent = isMapeo ? 'Mapeo inicial y cálculo automático de quiebre vs. ERP' : (isInv ? 'Stock físico por zona y descuento/ajuste de mercadería' : 'Antigüedad desde ingreso ERP, fecha de mapeo y movimiento');
       document.getElementById('viewMapeo').classList.toggle('hidden', !isMapeo);
       document.getElementById('viewInventarioAlmacen').classList.toggle('hidden', !isInv);
       document.getElementById('viewRotacion').classList.toggle('hidden', !isRot);
       document.getElementById('kpiSection').classList.toggle('hidden', isInv);
 
-      const activeBtnCls = 'w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-bold bg-indigo-600/20 text-indigo-200 border border-indigo-500/30 transition';
-      const idleBtnCls = 'w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-900 border border-transparent transition';
-
-      document.getElementById('navBtnMapeo').className = isMapeo ? activeBtnCls : idleBtnCls;
-      document.getElementById('navBtnInventario').className = isInv ? activeBtnCls : idleBtnCls;
-      document.getElementById('navBtnRotacion').className = isRot ? activeBtnCls : idleBtnCls;
+      const act = 'w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-bold bg-indigo-600/20 text-indigo-200 border border-indigo-500/30 transition';
+      const idle = 'w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-900 border border-transparent transition';
+      document.getElementById('navBtnMapeo').className = isMapeo ? act : idle;
+      document.getElementById('navBtnInventario').className = isInv ? act : idle;
+      document.getElementById('navBtnRotacion').className = isRot ? act : idle;
     }
 
     function renderKPIs() {
       const almacenErpItems = appState.items.filter(i => i.erpAlmacen > 0);
-      const baseList = appState.items;
-
-      let mappedInScope = 0;
-      let quiebreCount = 0;
-      let totalUndsResto = 0;
-      let totalFisicoAlmacen = 0;
-
+      let mappedInScope = 0, quiebreCount = 0, totalUndsResto = 0, totalFisicoAlmacen = 0;
       appState.items.forEach(item => {
         const m = getSkuMetrics(item);
         if (m.isMapped) {
           totalFisicoAlmacen += m.physicalAlmacen;
-          if (m.quiebrePiso > 0) {
-            quiebreCount++;
-            totalUndsResto += m.quiebrePiso;
-          }
+          if (m.quiebrePiso > 0) { quiebreCount++; totalUndsResto += m.quiebrePiso; }
         }
-      });
-
-      baseList.forEach(item => {
         if (appState.mappings[item.sku]) mappedInScope++;
       });
-
-      const totalBase = baseList.length;
-      const pendingCount = Math.max(0, totalBase - mappedInScope);
+      const totalBase = appState.items.length;
       const pct = totalBase > 0 ? Math.round((mappedInScope / totalBase) * 100) : 0;
-
       document.getElementById('kpiTotalAlmacen').textContent = almacenErpItems.length.toLocaleString();
-      document.getElementById('kpiTotalLocal').textContent = `de ${appState.items.length.toLocaleString()} en local`;
+      document.getElementById('kpiTotalLocal').textContent = `de ${totalBase.toLocaleString()} en local`;
       document.getElementById('kpiMapeados').textContent = Object.keys(appState.mappings).length.toLocaleString();
       document.getElementById('kpiPorcentaje').textContent = `${pct}% en vista`;
       document.getElementById('kpiProgressBar').style.width = `${pct}%`;
       document.getElementById('kpiStockFisico').textContent = totalFisicoAlmacen.toLocaleString();
-      document.getElementById('kpiPendientes').textContent = `${pendingCount.toLocaleString()} pend.`;
+      document.getElementById('kpiPendientes').textContent = `${Math.max(0, totalBase - mappedInScope).toLocaleString()} pend.`;
       document.getElementById('kpiQuiebres').textContent = quiebreCount.toLocaleString();
       document.getElementById('kpiUndsPiso').textContent = `${totalUndsResto.toLocaleString()} unds resto`;
     }
 
-    // =========================================================================
-    // RENDERIZADO VISTA 1: MAPEO
-    // =========================================================================
     function renderMapeoList() {
       const filtered = getFilteredMapeoItems();
-      const totalFiltered = filtered.length;
-      const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
       if (uiState.page > totalPages) uiState.page = totalPages;
+      const pageItems = filtered.slice((uiState.page - 1) * PAGE_SIZE, uiState.page * PAGE_SIZE);
 
-      const start = (uiState.page - 1) * PAGE_SIZE;
-      const pageItems = filtered.slice(start, start + PAGE_SIZE);
-
-      document.getElementById('filterSummaryText').textContent =
-        `Mostrando ${pageItems.length} de ${totalFiltered.toLocaleString()} SKUs`;
-
-      const zoneHintEl = document.getElementById('activeZoneHint');
+      document.getElementById('filterSummaryText').textContent = `Mostrando ${pageItems.length} de ${filtered.length.toLocaleString()} SKUs`;
+      const hint = document.getElementById('activeZoneHint');
       if (uiState.zone !== 'ALL') {
-        zoneHintEl.classList.remove('hidden');
-        zoneHintEl.textContent = uiState.zone === 'UNASSIGNED'
-          ? 'Filtro activo: Sin zona mapeada'
-          : `Filtro activo: Zona ${uiState.zone}`;
-      } else {
-        zoneHintEl.classList.add('hidden');
-      }
+        hint.classList.remove('hidden');
+        hint.textContent = uiState.zone === 'UNASSIGNED' ? 'Filtro activo: Sin zona mapeada' : `Filtro activo: Zona ${uiState.zone}`;
+      } else hint.classList.add('hidden');
 
       const container = document.getElementById('itemsContainer');
-
       if (pageItems.length === 0) {
-        container.innerHTML = `
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-            <div class="text-2xl">📦</div>
-            <p class="text-sm font-semibold text-slate-200">No hay productos para este filtro</p>
-            <p class="text-xs text-slate-400">Importa tu Excel del ERP desde el menú lateral o ajusta los filtros.</p>
-          </div>
-        `;
+        container.innerHTML = `<div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center space-y-2"><div class="text-2xl">📦</div><p class="text-sm font-semibold text-slate-200">No hay productos para este filtro</p></div>`;
         document.getElementById('paginationBar').classList.add('hidden');
         return;
       }
@@ -2118,105 +1598,31 @@
       container.innerHTML = pageItems.map(item => {
         const m = getSkuMetrics(item);
         const photoUrl = appState.photos[item.sku] || '';
+        const safeSku = item.sku.replace(/'/g, "\\'");
 
         let statusBadge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">Pendiente</span>`;
         let physicalResultBanner = '';
-
         if (m.isMapped) {
-          if (m.physicalAlmacen === 0) {
-            statusBadge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">0 en Almacén</span>`;
-          } else {
-            statusBadge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Mapeado</span>`;
-          }
+          statusBadge = m.physicalAlmacen === 0
+            ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">0 en Almacén</span>`
+            : `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Mapeado</span>`;
 
-          const breakdownStr = m.entries.map(e => {
-            const b = parseInt(e.boxes, 10) || 0;
-            const pb = parseInt(e.perBox, 10) || 0;
-            const l = parseInt(e.loose, 10) || 0;
-            return `${e.zone}: ${b} cjas × ${pb}${l > 0 ? ` + ${l} sueltas` : ''}`;
-          }).join(' · ');
+          const breakdownStr = m.entries.map(e => `${e.zone}: ${parseInt(e.boxes, 10) || 0} cjas × ${parseInt(e.perBox, 10) || 0}${(parseInt(e.loose, 10) || 0) > 0 ? ` + ${parseInt(e.loose, 10) || 0} sueltas` : ''}`).join(' · ');
+          const quiebrePill = m.quiebrePiso > 0
+            ? `<span class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 text-xs font-extrabold">Quiebre / Resto: ${m.quiebrePiso.toLocaleString()} unds</span>`
+            : m.quiebrePiso === 0
+              ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-xs font-extrabold">Cuadre exacto: 0 resto</span>`
+              : `<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs font-extrabold">Sobrante Alm.: +${Math.abs(m.quiebrePiso).toLocaleString()} unds</span>`;
 
-          let quiebrePill = '';
-          if (m.quiebrePiso > 0) {
-            quiebrePill = `<span class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 text-xs font-extrabold">Quiebre / Resto: ${m.quiebrePiso.toLocaleString()} unds</span>`;
-          } else if (m.quiebrePiso === 0) {
-            quiebrePill = `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-xs font-extrabold">Cuadre exacto: 0 resto</span>`;
-          } else {
-            quiebrePill = `<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs font-extrabold">Sobrante Alm.: +${Math.abs(m.quiebrePiso).toLocaleString()} unds</span>`;
-          }
-
-          physicalResultBanner = `
-            <div class="mt-2 p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xs">
-                <span class="text-slate-400">Contado en Almacén:</span>
-                <strong class="text-white font-extrabold ml-1">${m.physicalAlmacen.toLocaleString()} unds</strong>
-                <span class="text-slate-400 ml-1.5">(${breakdownStr})</span>
-              </div>
-              ${quiebrePill}
-            </div>
-          `;
+          physicalResultBanner = `<div class="mt-2 p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-2"><div class="text-xs"><span class="text-slate-400">Contado en Almacén:</span><strong class="text-white font-extrabold ml-1">${m.physicalAlmacen.toLocaleString()} unds</strong><span class="text-slate-400 ml-1.5">(${breakdownStr})</span></div>${quiebrePill}</div>`;
         }
 
-        const zonesBadges = m.locationsText.length > 0
-          ? m.locationsText.map(loc => `<span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 text-[11px] font-bold">Zona ${loc}</span>`).join('')
-          : '';
-
-        const safeSku = item.sku.replace(/'/g, "\\'");
+        const zonesBadges = m.locationsText.map(loc => `<span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 text-[11px] font-bold">Zona ${loc}</span>`).join('');
         const thumbHtml = photoUrl
-          ? `<div ondragover="handleCardPhotoDragOver(event, this)" ondragleave="handleCardPhotoDragLeave(event, this)" ondrop="handleCardPhotoDrop(event, '${safeSku}', this)"
-                 title="Arrastra una imagen aquí para cambiar la foto"
-                 class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-slate-700/90 overflow-hidden shrink-0 self-stretch sm:self-center">
-               <img src="${photoUrl}" alt="${item.sku}" onclick="event.stopPropagation(); openPhotoLightbox('${photoUrl.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in" />
-             </div>`
-          : `<div ondragover="handleCardPhotoDragOver(event, this)" ondragleave="handleCardPhotoDragLeave(event, this)" ondrop="handleCardPhotoDrop(event, '${safeSku}', this)"
-                 title="Arrastra una imagen aquí para agregar foto"
-                 class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-dashed border-slate-700/90 hover:border-indigo-400 flex flex-col items-center justify-center gap-1 text-slate-500 shrink-0 self-stretch sm:self-center px-1 text-center transition">
-               <span class="text-xl">📷</span>
-               <span class="text-[10px] leading-tight text-slate-400">Arrastra foto</span>
-             </div>`;
+          ? `<div ondragover="handleCardPhotoDragOver(event, this)" ondragleave="handleCardPhotoDragLeave(event, this)" ondrop="handleCardPhotoDrop(event, '${safeSku}', this)" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-slate-700/90 overflow-hidden shrink-0 self-stretch sm:self-center"><img src="${photoUrl}" alt="${item.sku}" onclick="event.stopPropagation(); openPhotoLightbox('${photoUrl.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in" /></div>`
+          : `<div ondragover="handleCardPhotoDragOver(event, this)" ondragleave="handleCardPhotoDragLeave(event, this)" ondrop="handleCardPhotoDrop(event, '${safeSku}', this)" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-dashed border-slate-700/90 hover:border-indigo-400 flex flex-col items-center justify-center gap-1 text-slate-500 shrink-0 self-stretch sm:self-center px-1 text-center transition"><span class="text-xl">📷</span><span class="text-[10px] leading-tight text-slate-400">Arrastra foto</span></div>`;
 
-        return `
-          <div onclick="openMapModal('${safeSku}', 'mapeo')"
-               class="cursor-pointer group bg-slate-900/90 hover:bg-slate-850 border ${m.isMapped ? 'border-emerald-500/35' : 'border-slate-800'} hover:border-indigo-500/60 rounded-2xl p-3.5 transition-all">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div class="flex items-center gap-3.5 min-w-0 flex-1">
-                ${thumbHtml}
-                <div class="min-w-0 flex-1 space-y-1.5">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold border border-slate-700">
-                      ${item.sku}
-                    </span>
-                    ${statusBadge}
-                    ${zonesBadges}
-                  </div>
-                  <h4 class="text-sm sm:text-base font-semibold text-white group-hover:text-indigo-200 transition line-clamp-2">
-                    ${item.product}
-                  </h4>
-                  <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-                    <span class="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-500/25 font-semibold">
-                      Alm ERP: ${item.erpAlmacen.toLocaleString()}
-                    </span>
-                    <span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">P1: ${item.erpP1.toLocaleString()}</span>
-                    <span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">P2: ${item.erpP2.toLocaleString()}</span>
-                    <span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">P3: ${item.erpP3.toLocaleString()}</span>
-                    <span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">Rec: ${item.erpRec.toLocaleString()}</span>
-                    ${item.erpMerma > 0 ? `<span class="px-2 py-0.5 rounded bg-rose-950/70 text-rose-300">Merma: ${item.erpMerma.toLocaleString()}</span>` : ''}
-                    <span class="px-2 py-0.5 rounded bg-slate-950 text-white font-bold border border-slate-800">
-                      Total ERP: ${item.erpTotal.toLocaleString()}
-                    </span>
-                  </div>
-                  ${physicalResultBanner}
-                </div>
-              </div>
-
-              <div class="flex items-center justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-800/80 shrink-0">
-                <button type="button" class="px-4 py-2 rounded-xl ${m.isMapped ? 'bg-slate-800 group-hover:bg-indigo-600 text-slate-200 group-hover:text-white' : 'bg-indigo-600/90 group-hover:bg-indigo-500 text-white'} text-xs font-bold transition shrink-0">
-                  ${m.isMapped ? 'Editar' : 'Mapear'}
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
+        return `<div onclick="openMapModal('${safeSku}', 'mapeo')" class="cursor-pointer group bg-slate-900/90 hover:bg-slate-850 border ${m.isMapped ? 'border-emerald-500/35' : 'border-slate-800'} hover:border-indigo-500/60 rounded-2xl p-3.5 transition-all"><div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3"><div class="flex items-center gap-3.5 min-w-0 flex-1">${thumbHtml}<div class="min-w-0 flex-1 space-y-1.5"><div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold border border-slate-700">${item.sku}</span>${statusBadge}${zonesBadges}</div><h4 class="text-sm sm:text-base font-semibold text-white group-hover:text-indigo-200 transition line-clamp-2">${item.product}</h4><div class="flex items-center gap-1.5 flex-wrap text-[11px]"><span class="px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-500/25 font-semibold">Alm ERP: ${item.erpAlmacen.toLocaleString()}</span><span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">P1: ${item.erpP1.toLocaleString()}</span><span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">P2: ${item.erpP2.toLocaleString()}</span><span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">P3: ${item.erpP3.toLocaleString()}</span><span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-300">Rec: ${item.erpRec.toLocaleString()}</span><span class="px-2 py-0.5 rounded bg-slate-950 text-white font-bold border border-slate-800">Total ERP: ${item.erpTotal.toLocaleString()}</span></div>${physicalResultBanner}</div></div><div class="flex items-center justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-800/80 shrink-0"><button type="button" class="px-4 py-2 rounded-xl ${m.isMapped ? 'bg-slate-800 group-hover:bg-indigo-600 text-slate-200 group-hover:text-white' : 'bg-indigo-600/90 group-hover:bg-indigo-500 text-white'} text-xs font-bold transition shrink-0">${m.isMapped ? 'Editar' : 'Mapear'}</button></div></div></div>`;
       }).join('');
 
       const paginationBar = document.getElementById('paginationBar');
@@ -2225,148 +1631,58 @@
         document.getElementById('pageIndicator').textContent = `Página ${uiState.page} de ${totalPages}`;
         document.getElementById('prevPageBtn').disabled = uiState.page <= 1;
         document.getElementById('nextPageBtn').disabled = uiState.page >= totalPages;
-      } else {
-        paginationBar.classList.add('hidden');
-      }
+      } else paginationBar.classList.add('hidden');
     }
 
-    // =========================================================================
-    // RENDERIZADO VISTA 2: ALMACÉN INVENTARIO
-    // =========================================================================
     function renderInventarioAlmacen() {
       const list = getFilteredInventarioAlmacen();
       const container = document.getElementById('invStockContainer');
-
       let filteredUnits = 0;
       list.forEach(({ metrics }) => {
-        if (uiState.invZone === 'ALL') {
-          filteredUnits += metrics.physicalAlmacen;
-        } else {
-          metrics.entries.forEach(e => {
-            if (e.zone === uiState.invZone) {
-              filteredUnits += ((parseInt(e.boxes, 10) || 0) * (parseInt(e.perBox, 10) || 0)) + (parseInt(e.loose, 10) || 0);
-            }
-          });
-        }
+        if (uiState.invZone === 'ALL') filteredUnits += metrics.physicalAlmacen;
+        else metrics.entries.forEach(e => { if (e.zone === uiState.invZone) filteredUnits += ((parseInt(e.boxes, 10) || 0) * (parseInt(e.perBox, 10) || 0)) + (parseInt(e.loose, 10) || 0); });
       });
-
-      document.getElementById('invTotalUnitsBadge').textContent =
-        `${filteredUnits.toLocaleString()} unds físicas (${list.length} SKUs)`;
+      document.getElementById('invTotalUnitsBadge').textContent = `${filteredUnits.toLocaleString()} unds físicas (${list.length} SKUs)`;
 
       if (list.length === 0) {
-        container.innerHTML = `
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-            <div class="text-2xl">🏭</div>
-            <p class="text-sm font-semibold text-slate-200">No hay productos registrados en este filtro de almacén</p>
-            <p class="text-xs text-slate-400">Ve a <strong>Mapeo</strong> para agregar stock por zona, cajas y sueltas.</p>
-          </div>
-        `;
+        container.innerHTML = `<div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center space-y-2"><div class="text-2xl">🏭</div><p class="text-sm font-semibold text-slate-200">No hay productos registrados en este filtro</p></div>`;
       } else {
         container.innerHTML = list.map(({ item, metrics }) => {
           const photoUrl = appState.photos[item.sku] || '';
           const safeSku = item.sku.replace(/'/g, "\\'");
-
           const breakdownBlocks = metrics.entries.map(e => {
-            const b = parseInt(e.boxes, 10) || 0;
-            const pb = parseInt(e.perBox, 10) || 0;
-            const l = parseInt(e.loose, 10) || 0;
-            const tot = (b * pb) + l;
-            const highlight = uiState.invZone !== 'ALL' && e.zone === uiState.invZone;
-            return `
-              <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-xs ${highlight ? 'bg-emerald-500/20 text-emerald-100 border border-emerald-400/50' : 'bg-slate-950/90 text-slate-200 border border-slate-800'}">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-extrabold">Zona ${e.zone}</span>
-                  <span><strong>${b}</strong> cjas × <strong>${pb}</strong> und/cj</span>
-                  <span class="text-slate-500">+</span>
-                  <span><strong>${l}</strong> sueltas</span>
-                </div>
-                <span class="font-extrabold text-white shrink-0">= ${tot.toLocaleString()} unds</span>
-              </div>
-            `;
+            const b = parseInt(e.boxes, 10) || 0, pb = parseInt(e.perBox, 10) || 0, l = parseInt(e.loose, 10) || 0, tot = (b * pb) + l;
+            const hi = uiState.invZone !== 'ALL' && e.zone === uiState.invZone;
+            return `<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-xs ${hi ? 'bg-emerald-500/20 text-emerald-100 border border-emerald-400/50' : 'bg-slate-950/90 text-slate-200 border border-slate-800'}"><div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-extrabold">Zona ${e.zone}</span><span><strong>${b}</strong> cjas × <strong>${pb}</strong> und/cj + <strong>${l}</strong> sueltas</span></div><span class="font-extrabold text-white shrink-0">= ${tot.toLocaleString()} unds</span></div>`;
           }).join('');
 
           const thumbHtml = photoUrl
-            ? `<div ondragover="handleCardPhotoDragOver(event, this)" ondragleave="handleCardPhotoDragLeave(event, this)" ondrop="handleCardPhotoDrop(event, '${safeSku}', this)"
-                   title="Arrastra una imagen aquí para cambiar la foto"
-                   class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-slate-700/90 overflow-hidden shrink-0 self-stretch sm:self-center">
-                 <img src="${photoUrl}" alt="${item.sku}" onclick="event.stopPropagation(); openPhotoLightbox('${photoUrl.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in" />
-               </div>`
-            : `<div ondragover="handleCardPhotoDragOver(event, this)" ondragleave="handleCardPhotoDragLeave(event, this)" ondrop="handleCardPhotoDrop(event, '${safeSku}', this)"
-                   title="Arrastra una imagen aquí para agregar foto"
-                   class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-dashed border-slate-700/90 hover:border-emerald-400 flex flex-col items-center justify-center gap-1 text-slate-500 shrink-0 self-stretch sm:self-center px-1 text-center transition">
-                 <span class="text-xl">📷</span>
-                 <span class="text-[10px] leading-tight text-slate-400">Arrastra foto</span>
-               </div>`;
+            ? `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-slate-700/90 overflow-hidden shrink-0 self-stretch sm:self-center"><img src="${photoUrl}" alt="${item.sku}" onclick="event.stopPropagation(); openPhotoLightbox('${photoUrl.replace(/'/g, "\\'")}')" class="w-full h-full object-cover cursor-zoom-in" /></div>`
+            : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-950 border border-dashed border-slate-700/90 flex flex-col items-center justify-center gap-1 text-slate-500 shrink-0 self-stretch sm:self-center px-1 text-center"><span class="text-xl">📷</span><span class="text-[10px] leading-tight text-slate-400">Sin foto</span></div>`;
 
-          return `
-            <div onclick="openMapModal('${safeSku}', 'inventario_almacen')"
-                 class="cursor-pointer group bg-slate-900/90 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 transition-all">
-              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div class="flex items-center gap-3.5 min-w-0 flex-1">
-                  ${thumbHtml}
-                  <div class="min-w-0 flex-1 space-y-2">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold border border-slate-700">${item.sku}</span>
-                      <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">
-                        ${metrics.physicalAlmacen.toLocaleString()} unds físicas
-                      </span>
-                      <span class="text-[11px] text-slate-400">
-                        ${metrics.totalBoxes.toLocaleString()} cjas · ${metrics.totalLoose.toLocaleString()} sueltas
-                      </span>
-                    </div>
-                    <h4 class="text-sm sm:text-base font-semibold text-white group-hover:text-emerald-200 transition line-clamp-2">${item.product}</h4>
-                    <div class="space-y-1.5">
-                      ${breakdownBlocks}
-                    </div>
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-end shrink-0">
-                  <button type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 group-hover:bg-emerald-600 text-white text-xs font-bold border border-slate-700 group-hover:border-emerald-500 transition">
-                    Editar
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
+          return `<div onclick="openMapModal('${safeSku}', 'inventario_almacen')" class="cursor-pointer group bg-slate-900/90 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 transition-all"><div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3"><div class="flex items-center gap-3.5 min-w-0 flex-1">${thumbHtml}<div class="min-w-0 flex-1 space-y-2"><div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold border border-slate-700">${item.sku}</span><span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">${metrics.physicalAlmacen.toLocaleString()} unds físicas</span><span class="text-[11px] text-slate-400">${metrics.totalBoxes.toLocaleString()} cjas · ${metrics.totalLoose.toLocaleString()} sueltas</span></div><h4 class="text-sm sm:text-base font-semibold text-white group-hover:text-emerald-200 transition line-clamp-2">${item.product}</h4><div class="space-y-1.5">${breakdownBlocks}</div></div></div><div class="flex items-center justify-end shrink-0"><button type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 group-hover:bg-emerald-600 text-white text-xs font-bold border border-slate-700 group-hover:border-emerald-500 transition">Editar</button></div></div></div>`;
         }).join('');
       }
 
       const zoneTotals = {};
       ZONES.forEach(z => { zoneTotals[z] = { skus: new Set(), units: 0 }; });
-
       appState.items.forEach(item => {
         const m = appState.mappings[item.sku];
         if (!m || !Array.isArray(m.entries)) return;
         m.entries.forEach(e => {
           if (!zoneTotals[e.zone]) return;
           const u = ((parseInt(e.boxes, 10) || 0) * (parseInt(e.perBox, 10) || 0)) + (parseInt(e.loose, 10) || 0);
-          if (u > 0 || e.zone) {
-            zoneTotals[e.zone].skus.add(item.sku);
-            zoneTotals[e.zone].units += u;
-          }
+          zoneTotals[e.zone].skus.add(item.sku);
+          zoneTotals[e.zone].units += u;
         });
       });
 
       document.getElementById('zonesSummaryStrip').innerHTML = ZONES.map(z => {
-        const zData = zoneTotals[z];
-        const active = uiState.invZone === z;
-        return `
-          <button type="button" onclick="setInvZoneFilter('${z}')"
-            class="text-left p-2.5 rounded-xl border transition ${active ? 'bg-emerald-950/60 border-emerald-500 text-white' : 'bg-slate-950/80 hover:bg-slate-800 border-slate-800 text-slate-200'}">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-cyan-300">${z}</span>
-              <span class="text-xs font-bold text-white">${zData.units.toLocaleString()} unds</span>
-            </div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${zData.skus.size} SKUs</div>
-          </button>
-        `;
+        const zData = zoneTotals[z], active = uiState.invZone === z;
+        return `<button type="button" onclick="setInvZoneFilter('${z}')" class="text-left p-2.5 rounded-xl border transition ${active ? 'bg-emerald-950/60 border-emerald-500 text-white' : 'bg-slate-950/80 hover:bg-slate-800 border-slate-800 text-slate-200'}"><div class="flex items-center justify-between"><span class="text-xs font-extrabold text-cyan-300">${z}</span><span class="text-xs font-bold text-white">${zData.units.toLocaleString()} unds</span></div><div class="text-[11px] text-slate-400 mt-0.5">${zData.skus.size} SKUs</div></button>`;
       }).join('');
     }
 
-    // =========================================================================
-    // RENDERIZADO VISTA 3: ROTACIÓN / ANTIGÜEDAD
-    // =========================================================================
     function renderRotacionView() {
       const q = uiState.rotSearch.trim().toLowerCase();
       const enriched = appState.items.map(item => {
@@ -2376,13 +1692,9 @@
         const initialStock = item.erpInitialTotal !== undefined ? item.erpInitialTotal : item.erpTotal;
         const soldUnits = Math.max(0, initialStock - item.erpTotal);
         const rotPct = initialStock > 0 ? Math.round((soldUnits / initialStock) * 100) : 0;
-
         return { item, m, daysErp, daysMapped, initialStock, soldUnits, rotPct };
       }).filter(({ item, daysErp, soldUnits }) => {
-        if (q) {
-          const match = item.sku.toLowerCase().includes(q) || item.product.toLowerCase().includes(q);
-          if (!match) return false;
-        }
+        if (q && !(item.sku.toLowerCase().includes(q) || item.product.toLowerCase().includes(q))) return false;
         if (uiState.rotAge === 'OLD90' && daysErp <= 90) return false;
         if (uiState.rotAge === 'MID30' && (daysErp <= 30 || daysErp > 90)) return false;
         if (uiState.rotAge === 'FRESH' && daysErp > 30) return false;
@@ -2398,52 +1710,14 @@
         return 0;
       });
 
-      const container = document.getElementById('rotListContainer');
-      if (enriched.length === 0) {
-        container.innerHTML = `
-          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-            <div class="text-2xl">📊</div>
-            <p class="text-sm font-semibold text-slate-200">No hay productos para este filtro de rotación</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = enriched.slice(0, 60).map(({ item, m, daysErp, daysMapped, initialStock, soldUnits, rotPct }) => {
-        let ageBadge = `<span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">${daysErp}d en ERP</span>`;
-        if (daysErp > 90) {
-          ageBadge = `<span class="px-2.5 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-extrabold">${daysErp}d en ERP</span>`;
-        } else if (daysErp > 30) {
-          ageBadge = `<span class="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-extrabold">${daysErp}d en ERP</span>`;
-        }
-
+      document.getElementById('rotListContainer').innerHTML = enriched.slice(0, 60).map(({ item, m, daysErp, daysMapped, initialStock, soldUnits, rotPct }) => {
+        const ageBadge = daysErp > 90
+          ? `<span class="px-2.5 py-0.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-extrabold">${daysErp}d en ERP</span>`
+          : daysErp > 30
+            ? `<span class="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-extrabold">${daysErp}d en ERP</span>`
+            : `<span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">${daysErp}d en ERP</span>`;
         const safeSku = item.sku.replace(/'/g, "\\'");
-        return `
-          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="space-y-1.5 min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold border border-slate-700">${item.sku}</span>
-                ${ageBadge}
-                <span class="text-[11px] text-slate-400">Ingreso ERP: <strong class="text-slate-200">${item.erpEntryDate || 'Sin fecha'}</strong></span>
-                <button type="button" onclick="editSkuEntryDate('${safeSku}')" class="text-[11px] text-amber-300 hover:underline font-semibold">Cambiar fecha</button>
-                ${m.isMapped ? `<span class="text-[11px] text-cyan-300">· Mapeado: <strong>${m.mappedDate || 'Hoy'}</strong> (${daysMapped ?? 0}d)</span>` : ''}
-              </div>
-              <h4 class="text-sm font-semibold text-white truncate">${item.product}</h4>
-              <div class="flex items-center gap-2 flex-wrap text-xs">
-                <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">Stock ERP Inicial: <strong>${initialStock.toLocaleString()}</strong></span>
-                <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">Stock ERP Actual: <strong>${item.erpTotal.toLocaleString()}</strong></span>
-                <span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-bold">Vendido / Bajó ERP: ${soldUnits.toLocaleString()} unds (${rotPct}%)</span>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-800/80 shrink-0">
-              <div class="text-right">
-                <div class="text-xs font-bold text-emerald-300">En Almacén: ${m.isMapped ? m.physicalAlmacen.toLocaleString() : 'Pend.'} unds</div>
-                <div class="text-[11px] text-slate-400">${m.locationsText.join(', ') || 'Sin ubicación'}</div>
-              </div>
-            </div>
-          </div>
-        `;
+        return `<div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"><div class="space-y-1.5 min-w-0 flex-1"><div class="flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold border border-slate-700">${item.sku}</span>${ageBadge}<span class="text-[11px] text-slate-400">Ingreso ERP: <strong class="text-slate-200">${item.erpEntryDate || 'Sin fecha'}</strong></span><button type="button" onclick="editSkuEntryDate('${safeSku}')" class="text-[11px] text-amber-300 hover:underline font-semibold">Cambiar fecha</button>${m.isMapped ? `<span class="text-[11px] text-cyan-300">· Mapeado: <strong>${m.mappedDate || 'Hoy'}</strong> (${daysMapped ?? 0}d)</span>` : ''}</div><h4 class="text-sm font-semibold text-white truncate">${item.product}</h4><div class="flex items-center gap-2 flex-wrap text-xs"><span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">Inicial: <strong>${initialStock.toLocaleString()}</strong></span><span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">Actual: <strong>${item.erpTotal.toLocaleString()}</strong></span><span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-bold">Bajó ERP: ${soldUnits.toLocaleString()} unds (${rotPct}%)</span></div></div><div class="text-right shrink-0"><div class="text-xs font-bold text-emerald-300">En Almacén: ${m.isMapped ? m.physicalAlmacen.toLocaleString() : 'Pend.'} unds</div><div class="text-[11px] text-slate-400">${m.locationsText.join(', ') || 'Sin ubicación'}</div></div></div>`;
       }).join('');
     }
 
@@ -2458,128 +1732,34 @@
       picker.addEventListener('change', async () => {
         if (picker.value) {
           item.erpEntryDate = picker.value;
-          saveToLocalOnly();
-          renderAll();
+          saveToLocalOnly(); renderAll();
           if (!isDemoActive) await cloudSaveMetaErp(false);
-          showToast(`Fecha ingreso ERP de ${sku} actualizada a ${picker.value}`, 'success');
+          showToast(`Fecha actualizada (${sku})`, 'success');
         }
         document.body.removeChild(picker);
       });
-      if (picker.showPicker) picker.showPicker();
-      else picker.click();
+      if (picker.showPicker) picker.showPicker(); else picker.click();
     }
 
     // =========================================================================
-    // NAVEGACIÓN Y FILTROS EN TIEMPO REAL
+    // CONTROLES Y MODAL
     // =========================================================================
-    function selectMenuView(viewName) {
-      uiState.view = viewName;
-      uiState.page = 1;
-      closeSidebarOnMobile();
-      renderAll();
-    }
+    function selectMenuView(v) { uiState.view = v; uiState.page = 1; closeSidebarOnMobile(); renderAll(); }
+    document.getElementById('searchInput').addEventListener('input', (e) => { uiState.search = e.target.value; uiState.page = 1; document.getElementById('clearSearchBtn').classList.toggle('hidden', !uiState.search); renderMapeoList(); });
+    function clearSearch() { uiState.search = ''; uiState.page = 1; const i = document.getElementById('searchInput'); i.value = ''; document.getElementById('clearSearchBtn').classList.add('hidden'); i.focus(); renderMapeoList(); }
+    document.getElementById('invSearchInput').addEventListener('input', (e) => { uiState.invSearch = e.target.value; document.getElementById('clearInvSearchBtn').classList.toggle('hidden', !uiState.invSearch); renderInventarioAlmacen(); });
+    function clearInvSearch() { uiState.invSearch = ''; const i = document.getElementById('invSearchInput'); i.value = ''; document.getElementById('clearInvSearchBtn').classList.add('hidden'); i.focus(); renderInventarioAlmacen(); }
+    document.getElementById('rotSearchInput').addEventListener('input', (e) => { uiState.rotSearch = e.target.value; renderRotacionView(); });
+    function setRotAgeFilter(a) { uiState.rotAge = a; document.querySelectorAll('.rot-age-pill').forEach(b => { b.className = b.dataset.rotAge === a ? 'rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition' : 'rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition'; }); renderRotacionView(); }
+    function setRotSort(s) { uiState.rotSort = s; renderRotacionView(); }
+    function setStatusFilter(s) { uiState.status = s; uiState.page = 1; document.querySelectorAll('.status-pill').forEach(b => { b.className = b.dataset.status === s ? 'status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition' : 'status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition'; }); renderMapeoList(); }
+    function setZoneFilter(z) { uiState.zone = z; uiState.page = 1; document.querySelectorAll('.zone-pill').forEach(b => { b.className = b.dataset.zone === z ? 'zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white transition' : 'zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition'; }); renderMapeoList(); }
+    function setInvZoneFilter(z) { uiState.invZone = z; document.querySelectorAll('.inv-zone-pill').forEach(b => { b.className = b.dataset.invZone === z ? 'inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition' : 'inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition'; }); renderInventarioAlmacen(); }
+    function changePage(d) { uiState.page += d; renderMapeoList(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
-    document.getElementById('searchInput').addEventListener('input', (e) => {
-      uiState.search = e.target.value;
-      uiState.page = 1;
-      document.getElementById('clearSearchBtn').classList.toggle('hidden', !uiState.search);
-      renderMapeoList();
-    });
-
-    function clearSearch() {
-      uiState.search = '';
-      uiState.page = 1;
-      const input = document.getElementById('searchInput');
-      input.value = '';
-      document.getElementById('clearSearchBtn').classList.add('hidden');
-      input.focus();
-      renderMapeoList();
-    }
-
-    document.getElementById('invSearchInput').addEventListener('input', (e) => {
-      uiState.invSearch = e.target.value;
-      document.getElementById('clearInvSearchBtn').classList.toggle('hidden', !uiState.invSearch);
-      renderInventarioAlmacen();
-    });
-
-    function clearInvSearch() {
-      uiState.invSearch = '';
-      const input = document.getElementById('invSearchInput');
-      input.value = '';
-      document.getElementById('clearInvSearchBtn').classList.add('hidden');
-      input.focus();
-      renderInventarioAlmacen();
-    }
-
-    document.getElementById('rotSearchInput').addEventListener('input', (e) => {
-      uiState.rotSearch = e.target.value;
-      renderRotacionView();
-    });
-
-    function setRotAgeFilter(ageFilter) {
-      uiState.rotAge = ageFilter;
-      document.querySelectorAll('.rot-age-pill').forEach(btn => {
-        const active = btn.dataset.rotAge === ageFilter;
-        btn.className = active
-          ? 'rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition'
-          : 'rot-age-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
-      });
-      renderRotacionView();
-    }
-
-    function setRotSort(sortKey) {
-      uiState.rotSort = sortKey;
-      renderRotacionView();
-    }
-
-    function setStatusFilter(status) {
-      uiState.status = status;
-      uiState.page = 1;
-      document.querySelectorAll('.status-pill').forEach(btn => {
-        const active = btn.dataset.status === status;
-        btn.className = active
-          ? 'status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition'
-          : 'status-pill shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
-      });
-      renderMapeoList();
-    }
-
-    function setZoneFilter(zone) {
-      uiState.zone = zone;
-      uiState.page = 1;
-      document.querySelectorAll('.zone-pill').forEach(btn => {
-        const active = btn.dataset.zone === zone;
-        btn.className = active
-          ? 'zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-cyan-600 text-white transition'
-          : 'zone-pill shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
-      });
-      renderMapeoList();
-    }
-
-    function setInvZoneFilter(zone) {
-      uiState.invZone = zone;
-      document.querySelectorAll('.inv-zone-pill').forEach(btn => {
-        const active = btn.dataset.invZone === zone;
-        btn.className = active
-          ? 'inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white transition'
-          : 'inv-zone-pill shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
-      });
-      renderInventarioAlmacen();
-    }
-
-    function changePage(delta) {
-      uiState.page += delta;
-      renderMapeoList();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // =========================================================================
-    // MODAL COMPACTO: FOTO LADO IZQUIERDO | CUADRÍCULA 2x2 LADO DERECHO
-    // =========================================================================
     function openMapModal(sku, sourceView = 'mapeo') {
       const item = appState.items.find(i => i.sku === sku);
       if (!item) return;
-
       uiState.activeSku = sku;
       uiState.modalSourceView = sourceView;
       uiState.modalPhotoDataUrl = appState.photos[sku] || null;
@@ -2593,33 +1773,28 @@
           loose: Math.max(0, parseInt(e.loose, 10) || 0)
         }));
       } else {
-        const defaultZone = (uiState.zone !== 'ALL' && uiState.zone !== 'UNASSIGNED') ? uiState.zone : 'A';
-        uiState.modalEntries = [{ zone: defaultZone, boxes: 0, perBox: 12, loose: 0 }];
+        const dz = (uiState.zone !== 'ALL' && uiState.zone !== 'UNASSIGNED') ? uiState.zone : 'A';
+        uiState.modalEntries = [{ zone: dz, boxes: 0, perBox: 12, loose: 0 }];
       }
 
       document.getElementById('modalSku').textContent = item.sku;
       document.getElementById('modalProduct').textContent = item.product;
-
-      const isAlmacenView = sourceView === 'inventario_almacen';
-      document.getElementById('modalQuiebreRight').classList.toggle('hidden', isAlmacenView);
-      document.getElementById('btnConfirmZero').classList.toggle('hidden', isAlmacenView);
+      const isInv = sourceView === 'inventario_almacen';
+      document.getElementById('modalQuiebreRight').classList.toggle('hidden', isInv);
+      document.getElementById('btnConfirmZero').classList.toggle('hidden', isInv);
 
       renderModalPhotoPreview();
       renderModalEntries();
       updateModalLiveCalculation();
-
       const modal = document.getElementById('mapModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
       syncModalToViewport();
     }
 
     function closeMapModal() {
       const modal = document.getElementById('mapModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      modal.style.height = '';
-      modal.style.top = '';
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+      modal.style.height = ''; modal.style.top = '';
       uiState.activeSku = null;
     }
 
@@ -2627,52 +1802,31 @@
       const cleaned = String(rawVal ?? '').trim();
       if (!cleaned) return '';
       const lower = cleaned.toLowerCase();
-
       const exact = ZONES.find(z => z.toLowerCase() === lower);
       if (exact) return exact;
-
-      if (lower === 'n1' || lower === 'nivel1' || lower === 'niv 1' || lower === 'nivel 1') return 'Nivel 1';
-      if (lower === 'n2' || lower === 'nivel2' || lower === 'niv 2' || lower === 'nivel 2') return 'Nivel 2';
-
-      const prefixMatch = ZONES.find(z => z.toLowerCase().startsWith(lower));
-      return prefixMatch || cleaned;
+      if (['n1', 'nivel1', 'niv 1', 'nivel 1'].includes(lower)) return 'Nivel 1';
+      if (['n2', 'nivel2', 'niv 2', 'nivel 2'].includes(lower)) return 'Nivel 2';
+      return ZONES.find(z => z.toLowerCase().startsWith(lower)) || cleaned;
     }
 
-    function getPredictiveZoneSuggestions(queryStr) {
-      const q = String(queryStr ?? '').trim().toLowerCase();
+    function getPredictiveZoneSuggestions(qStr) {
+      const q = String(qStr ?? '').trim().toLowerCase();
       if (!q) return ZONES;
-      return ZONES.filter(z => {
-        const zl = z.toLowerCase();
-        if (zl.includes(q)) return true;
-        if (q === 'n1' && z === 'Nivel 1') return true;
-        if (q === 'n2' && z === 'Nivel 2') return true;
-        return false;
-      });
+      return ZONES.filter(z => z.toLowerCase().includes(q) || (q === 'n1' && z === 'Nivel 1') || (q === 'n2' && z === 'Nivel 2'));
     }
 
     function addModalEntryRow() {
-      const usedZones = new Set(uiState.modalEntries.map(e => e.zone));
-      const nextZone = ZONES.find(z => !usedZones.has(z)) || 'A';
+      const used = new Set(uiState.modalEntries.map(e => e.zone));
+      const nextZone = ZONES.find(z => !used.has(z)) || 'A';
       const last = uiState.modalEntries[uiState.modalEntries.length - 1];
-
-      uiState.modalEntries.push({
-        zone: nextZone,
-        boxes: 0,
-        perBox: last ? (parseInt(last.perBox, 10) || 12) : 12,
-        loose: 0
-      });
-      renderModalEntries();
-      updateModalLiveCalculation();
+      uiState.modalEntries.push({ zone: nextZone, boxes: 0, perBox: last ? (parseInt(last.perBox, 10) || 12) : 12, loose: 0 });
+      renderModalEntries(); updateModalLiveCalculation();
     }
 
     function removeModalEntryRow(index) {
-      if (uiState.modalEntries.length <= 1) {
-        uiState.modalEntries[0] = { ...uiState.modalEntries[0], boxes: 0, loose: 0 };
-      } else {
-        uiState.modalEntries.splice(index, 1);
-      }
-      renderModalEntries();
-      updateModalLiveCalculation();
+      if (uiState.modalEntries.length <= 1) uiState.modalEntries[0] = { ...uiState.modalEntries[0], boxes: 0, loose: 0 };
+      else uiState.modalEntries.splice(index, 1);
+      renderModalEntries(); updateModalLiveCalculation();
     }
 
     function updateEntryField(index, field, value) {
@@ -2682,27 +1836,17 @@
         const suggBox = document.getElementById(`zoneSuggestions_${index}`);
         if (suggBox) {
           const matches = getPredictiveZoneSuggestions(value);
-          const showSugg = String(value).trim().length > 0 && matches.length > 0 && !ZONES.includes(value);
-          if (showSugg) {
-            suggBox.innerHTML = matches.map(m => `
-              <button type="button" onclick="applyPredictiveZone(${index}, '${m.replace(/'/g, "\\'")}')"
-                class="px-2 py-0.5 rounded-md bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-500/30 text-[10px] font-bold transition">
-                ${m}
-              </button>
-            `).join('');
+          if (String(value).trim().length > 0 && matches.length > 0 && !ZONES.includes(value)) {
+            suggBox.innerHTML = matches.map(m => `<button type="button" onclick="applyPredictiveZone(${index}, '${m.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-md bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-500/30 text-[10px] font-bold transition">${m}</button>`).join('');
             suggBox.classList.remove('hidden');
-          } else {
-            suggBox.classList.add('hidden');
-          }
+          } else suggBox.classList.add('hidden');
         }
         return;
       }
-
       uiState.modalEntries[index][field] = Math.max(0, parseInt(value, 10) || 0);
-      const entry = uiState.modalEntries[index];
-      const lineTotal = (entry.boxes * entry.perBox) + entry.loose;
-      const subEl = document.getElementById(`lineSubtotal_${index}`);
-      if (subEl) subEl.textContent = `${lineTotal.toLocaleString()} unds`;
+      const e = uiState.modalEntries[index];
+      const sub = document.getElementById(`lineSubtotal_${index}`);
+      if (sub) sub.textContent = `${((e.boxes * e.perBox) + e.loose).toLocaleString()} unds`;
       updateModalLiveCalculation();
     }
 
@@ -2710,198 +1854,71 @@
       if (!uiState.modalEntries[index]) return;
       const resolved = normalizeZoneInput(rawVal) || 'A';
       uiState.modalEntries[index].zone = resolved;
-      const textInput = document.getElementById(`zoneTextInput_${index}`);
-      const selectInput = document.getElementById(`zoneSelectInput_${index}`);
-      if (textInput) textInput.value = resolved;
-      if (selectInput) selectInput.value = ZONES.includes(resolved) ? resolved : '';
-      const suggBox = document.getElementById(`zoneSuggestions_${index}`);
-      if (suggBox) suggBox.classList.add('hidden');
+      const t = document.getElementById(`zoneTextInput_${index}`), s = document.getElementById(`zoneSelectInput_${index}`);
+      if (t) t.value = resolved;
+      if (s) s.value = ZONES.includes(resolved) ? resolved : '';
+      document.getElementById(`zoneSuggestions_${index}`)?.classList.add('hidden');
     }
 
-    function applyPredictiveZone(index, chosenZone) {
+    function applyPredictiveZone(index, chosen) {
       if (!uiState.modalEntries[index]) return;
-      uiState.modalEntries[index].zone = chosenZone;
-      const textInput = document.getElementById(`zoneTextInput_${index}`);
-      const selectInput = document.getElementById(`zoneSelectInput_${index}`);
-      if (textInput) textInput.value = chosenZone;
-      if (selectInput) selectInput.value = chosenZone;
-      const suggBox = document.getElementById(`zoneSuggestions_${index}`);
-      if (suggBox) suggBox.classList.add('hidden');
+      uiState.modalEntries[index].zone = chosen;
+      const t = document.getElementById(`zoneTextInput_${index}`), s = document.getElementById(`zoneSelectInput_${index}`);
+      if (t) t.value = chosen;
+      if (s) s.value = chosen;
+      document.getElementById(`zoneSuggestions_${index}`)?.classList.add('hidden');
     }
 
     function stepEntryField(index, field, delta) {
-      const entry = uiState.modalEntries[index];
-      if (!entry) return;
-
-      if (field === 'loose' && delta < 0 && entry.loose === 0 && entry.boxes > 0 && entry.perBox > 1) {
-        entry.boxes -= 1;
-        entry.loose = entry.perBox - 1;
-        showToast(`Se abrió 1 caja de ${entry.perBox} unds`, 'info');
+      const e = uiState.modalEntries[index];
+      if (!e) return;
+      if (field === 'loose' && delta < 0 && e.loose === 0 && e.boxes > 0 && e.perBox > 1) {
+        e.boxes -= 1; e.loose = e.perBox - 1;
+        showToast(`Se abrió 1 caja de ${e.perBox} unds`, 'info');
       } else {
-        entry[field] = Math.max(0, (Number(entry[field]) || 0) + delta);
+        e[field] = Math.max(0, (Number(e[field]) || 0) + delta);
       }
-
-      renderModalEntries();
-      updateModalLiveCalculation();
+      renderModalEntries(); updateModalLiveCalculation();
     }
 
     function buildCompact2x2Grid(entry, idx, isPrimary) {
       const lineTotal = (entry.boxes * entry.perBox) + entry.loose;
-      const isStandardZone = ZONES.includes(entry.zone);
-
-      return `
-        <div class="${isPrimary ? 'h-full flex flex-col justify-between' : 'p-2.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2'}">
-          <div class="flex items-center justify-between text-[11px] mb-1">
-            <span class="font-bold text-cyan-300">Ubicación #${idx + 1}</span>
-            <div class="flex items-center gap-1.5">
-              <span id="lineSubtotal_${idx}" class="font-extrabold text-white">${lineTotal.toLocaleString()} unds</span>
-              ${uiState.modalEntries.length > 1 ? `<button type="button" onclick="removeModalEntryRow(${idx})" class="text-slate-500 hover:text-rose-300 font-bold px-1">✕</button>` : ''}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-1.5">
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5">
-              <label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 text-center mb-0.5">Cantidad (Cjas)</label>
-              <div class="flex items-center justify-between gap-1">
-                <button type="button" onclick="stepEntryField(${idx}, 'boxes', -1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">-</button>
-                <input type="number" min="0" inputmode="numeric" value="${entry.boxes}"
-                  oninput="updateEntryField(${idx}, 'boxes', this.value)"
-                  class="w-full text-center bg-transparent text-sm font-extrabold text-white focus:outline-none" />
-                <button type="button" onclick="stepEntryField(${idx}, 'boxes', 1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button>
-              </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5">
-              <label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 text-center mb-0.5">Und por Caja</label>
-              <div class="flex items-center justify-between gap-1">
-                <button type="button" onclick="stepEntryField(${idx}, 'perBox', -1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">-</button>
-                <input type="number" min="0" inputmode="numeric" value="${entry.perBox}"
-                  oninput="updateEntryField(${idx}, 'perBox', this.value)"
-                  class="w-full text-center bg-transparent text-sm font-extrabold text-indigo-300 focus:outline-none" />
-                <button type="button" onclick="stepEntryField(${idx}, 'perBox', 1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button>
-              </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5">
-              <label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 text-center mb-0.5">Sueltas</label>
-              <div class="flex items-center justify-between gap-1">
-                <button type="button" onclick="stepEntryField(${idx}, 'loose', -1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">-</button>
-                <input type="number" min="0" inputmode="numeric" value="${entry.loose}"
-                  oninput="updateEntryField(${idx}, 'loose', this.value)"
-                  class="w-full text-center bg-transparent text-sm font-extrabold text-emerald-300 focus:outline-none" />
-                <button type="button" onclick="stepEntryField(${idx}, 'loose', 1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button>
-              </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5">
-              <label class="block text-[9px] font-bold uppercase tracking-wider text-cyan-300 text-center mb-0.5">Zona</label>
-              <div class="flex items-center gap-1">
-                <input id="zoneTextInput_${idx}" type="text" list="zonePredictiveList" autocomplete="off"
-                  value="${entry.zone}" placeholder="Zona"
-                  oninput="updateEntryField(${idx}, 'zone', this.value)"
-                  onblur="commitZoneInput(${idx}, this.value)"
-                  class="w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-bold text-cyan-200 focus:outline-none focus:border-cyan-400" />
-                <select id="zoneSelectInput_${idx}" aria-label="Elegir zona"
-                  onchange="commitZoneInput(${idx}, this.value)"
-                  class="bg-slate-800 border border-slate-700 rounded-lg px-1 py-1 text-xs font-bold text-slate-200 focus:outline-none focus:border-cyan-400">
-                  <option value="" ${!isStandardZone ? 'selected' : ''}>▾</option>
-                  ${ZONES.map(z => `<option value="${z}" ${entry.zone === z ? 'selected' : ''}>${z}</option>`).join('')}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div id="zoneSuggestions_${idx}" class="hidden flex items-center gap-1 flex-wrap pt-0.5"></div>
-        </div>
-      `;
+      const isStd = ZONES.includes(entry.zone);
+      return `<div class="${isPrimary ? 'h-full flex flex-col justify-between' : 'p-2.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2'}"><div class="flex items-center justify-between text-[11px] mb-1"><span class="font-bold text-cyan-300">Ubicación #${idx + 1}</span><div class="flex items-center gap-1.5"><span id="lineSubtotal_${idx}" class="font-extrabold text-white">${lineTotal.toLocaleString()} unds</span>${uiState.modalEntries.length > 1 ? `<button type="button" onclick="removeModalEntryRow(${idx})" class="text-slate-500 hover:text-rose-300 font-bold px-1">✕</button>` : ''}</div></div><div class="grid grid-cols-2 gap-1.5"><div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5"><label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 text-center mb-0.5">Cantidad (Cjas)</label><div class="flex items-center justify-between gap-1"><button type="button" onclick="stepEntryField(${idx}, 'boxes', -1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">-</button><input type="number" min="0" inputmode="numeric" value="${entry.boxes}" oninput="updateEntryField(${idx}, 'boxes', this.value)" class="w-full text-center bg-transparent text-sm font-extrabold text-white focus:outline-none" /><button type="button" onclick="stepEntryField(${idx}, 'boxes', 1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button></div></div><div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5"><label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 text-center mb-0.5">Und por Caja</label><div class="flex items-center justify-between gap-1"><button type="button" onclick="stepEntryField(${idx}, 'perBox', -1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">-</button><input type="number" min="0" inputmode="numeric" value="${entry.perBox}" oninput="updateEntryField(${idx}, 'perBox', this.value)" class="w-full text-center bg-transparent text-sm font-extrabold text-indigo-300 focus:outline-none" /><button type="button" onclick="stepEntryField(${idx}, 'perBox', 1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button></div></div><div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5"><label class="block text-[9px] font-bold uppercase tracking-wider text-slate-400 text-center mb-0.5">Sueltas</label><div class="flex items-center justify-between gap-1"><button type="button" onclick="stepEntryField(${idx}, 'loose', -1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">-</button><input type="number" min="0" inputmode="numeric" value="${entry.loose}" oninput="updateEntryField(${idx}, 'loose', this.value)" class="w-full text-center bg-transparent text-sm font-extrabold text-emerald-300 focus:outline-none" /><button type="button" onclick="stepEntryField(${idx}, 'loose', 1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button></div></div><div class="bg-slate-900 border border-slate-800 rounded-xl p-1.5"><label class="block text-[9px] font-bold uppercase tracking-wider text-cyan-300 text-center mb-0.5">Zona</label><div class="flex items-center gap-1"><input id="zoneTextInput_${idx}" type="text" list="zonePredictiveList" autocomplete="off" value="${entry.zone}" placeholder="Zona" oninput="updateEntryField(${idx}, 'zone', this.value)" onblur="commitZoneInput(${idx}, this.value)" class="w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-1 text-xs font-bold text-cyan-200 focus:outline-none focus:border-cyan-400" /><select id="zoneSelectInput_${idx}" aria-label="Elegir zona" onchange="commitZoneInput(${idx}, this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-1 py-1 text-xs font-bold text-slate-200 focus:outline-none focus:border-cyan-400"><option value="" ${!isStd ? 'selected' : ''}>▾</option>${ZONES.map(z => `<option value="${z}" ${entry.zone === z ? 'selected' : ''}>${z}</option>`).join('')}</select></div></div></div><div id="zoneSuggestions_${idx}" class="hidden flex items-center gap-1 flex-wrap pt-0.5"></div></div>`;
     }
 
     function renderModalEntries() {
-      const firstSlot = document.getElementById('modalFirstZoneSlot');
-      const extraContainer = document.getElementById('modalExtraZonesContainer');
-
-      if (uiState.modalEntries.length > 0) {
-        firstSlot.innerHTML = buildCompact2x2Grid(uiState.modalEntries[0], 0, true);
-      } else {
-        firstSlot.innerHTML = '';
-      }
-
-      if (uiState.modalEntries.length > 1) {
-        extraContainer.innerHTML = uiState.modalEntries
-          .slice(1)
-          .map((entry, offset) => buildCompact2x2Grid(entry, offset + 1, false))
-          .join('');
-      } else {
-        extraContainer.innerHTML = '';
-      }
+      document.getElementById('modalFirstZoneSlot').innerHTML = uiState.modalEntries.length > 0 ? buildCompact2x2Grid(uiState.modalEntries[0], 0, true) : '';
+      document.getElementById('modalExtraZonesContainer').innerHTML = uiState.modalEntries.length > 1 ? uiState.modalEntries.slice(1).map((e, i) => buildCompact2x2Grid(e, i + 1, false)).join('') : '';
     }
 
     function updateModalLiveCalculation() {
       const item = appState.items.find(i => i.sku === uiState.activeSku);
       if (!item) return;
-
       const totalPhysical = calcEntriesUnits(uiState.modalEntries);
       document.getElementById('modalContadoTotal').textContent = totalPhysical.toLocaleString();
-
-      if (uiState.modalSourceView === 'inventario_almacen') {
-        return;
-      }
-
+      if (uiState.modalSourceView === 'inventario_almacen') return;
       const quiebre = item.erpTotal - totalPhysical;
-      const valor = document.getElementById('modalQuiebreValor');
-      const label = document.getElementById('modalQuiebreLabel');
-
-      if (quiebre > 0) {
-        label.textContent = 'Quiebre Piso:';
-        label.className = 'text-[11px] font-bold text-cyan-300';
-        valor.className = 'ml-1 text-xs sm:text-sm font-extrabold text-cyan-300';
-        valor.textContent = `${quiebre.toLocaleString()} unds`;
-      } else if (quiebre === 0) {
-        label.textContent = 'Cuadre:';
-        label.className = 'text-[11px] font-bold text-emerald-300';
-        valor.className = 'ml-1 text-xs sm:text-sm font-extrabold text-emerald-300';
-        valor.textContent = '0 unds';
-      } else {
-        label.textContent = 'Sobrante Alm.:';
-        label.className = 'text-[11px] font-bold text-amber-300';
-        valor.className = 'ml-1 text-xs sm:text-sm font-extrabold text-amber-300';
-        valor.textContent = `+${Math.abs(quiebre).toLocaleString()} unds`;
-      }
+      const valor = document.getElementById('modalQuiebreValor'), label = document.getElementById('modalQuiebreLabel');
+      if (quiebre > 0) { label.textContent = 'Quiebre Piso:'; label.className = 'text-[11px] font-bold text-cyan-300'; valor.className = 'ml-1 text-xs sm:text-sm font-extrabold text-cyan-300'; valor.textContent = `${quiebre.toLocaleString()} unds`; }
+      else if (quiebre === 0) { label.textContent = 'Cuadre:'; label.className = 'text-[11px] font-bold text-emerald-300'; valor.className = 'ml-1 text-xs sm:text-sm font-extrabold text-emerald-300'; valor.textContent = '0 unds'; }
+      else { label.textContent = 'Sobrante Alm.:'; label.className = 'text-[11px] font-bold text-amber-300'; valor.className = 'ml-1 text-xs sm:text-sm font-extrabold text-amber-300'; valor.textContent = `+${Math.abs(quiebre).toLocaleString()} unds`; }
     }
 
     function recordMovementHistory(item, beforeUnits, afterUnits, entries, mode) {
       const diff = afterUnits - beforeUnits;
       if (diff === 0 && mode === 'inventario_almacen') return null;
-
-      let type = 'Mapeo';
-      if (mode === 'inventario_almacen') {
-        type = diff < 0 ? 'Salida / Descuento' : 'Ajuste / Ingreso';
-      }
-
+      const type = mode === 'inventario_almacen' ? (diff < 0 ? 'Salida / Descuento' : 'Ajuste / Ingreso') : 'Mapeo';
       const now = new Date();
-      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const zonesText = entries.map(e => {
-        const u = ((parseInt(e.boxes, 10) || 0) * (parseInt(e.perBox, 10) || 0)) + (parseInt(e.loose, 10) || 0);
-        return `${e.zone} (${u})`;
-      }).join(', ') || 'Sin zonas';
-
+      const zonesText = entries.map(e => `${e.zone} (${((parseInt(e.boxes, 10) || 0) * (parseInt(e.perBox, 10) || 0)) + (parseInt(e.loose, 10) || 0)})`).join(', ') || 'Sin zonas';
       const entryObj = {
         id: `${Date.now()}_${DEVICE_ID.slice(-4)}_${Math.random().toString(36).slice(2, 6)}`,
         createdAtMs: Date.now(),
-        timestamp: timeStr,
-        sku: item.sku,
-        product: item.product,
-        zonesText,
-        beforeUnits,
-        afterUnits,
-        diffUnits: diff,
-        type
+        timestamp: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        sku: item.sku, product: item.product, zonesText, beforeUnits, afterUnits, diffUnits: diff, type
       };
-
       appState.history.unshift(entryObj);
-      if (appState.history.length > 300) {
-        appState.history = appState.history.slice(0, 300);
-      }
+      if (appState.history.length > 200) appState.history = appState.history.slice(0, 200);
       return entryObj;
     }
 
@@ -2915,9 +1932,7 @@
       isDemoActive = false;
 
       const prevMap = appState.mappings[sku];
-      const prevMetrics = getSkuMetrics(item);
-      const beforeUnits = prevMetrics.isMapped ? prevMetrics.physicalAlmacen : 0;
-      const prevPhoto = appState.photos[sku] || null;
+      const beforeUnits = getSkuMetrics(item).isMapped ? getSkuMetrics(item).physicalAlmacen : 0;
       const todayISO = new Date().toISOString().slice(0, 10);
 
       const cleanEntries = uiState.modalEntries.map(e => ({
@@ -2926,7 +1941,6 @@
         perBox: Math.max(0, parseInt(e.perBox, 10) || 0),
         loose: Math.max(0, parseInt(e.loose, 10) || 0)
       }));
-
       const afterUnits = calcEntriesUnits(cleanEntries);
 
       const mappingPayload = {
@@ -2936,33 +1950,19 @@
       };
 
       appState.mappings[sku] = mappingPayload;
-
-      const photoChanged = uiState.modalPhotoDataUrl !== prevPhoto;
-      if (uiState.modalPhotoDataUrl) {
-        appState.photos[sku] = uiState.modalPhotoDataUrl;
-      } else {
-        delete appState.photos[sku];
-      }
+      if (uiState.modalPhotoDataUrl) appState.photos[sku] = uiState.modalPhotoDataUrl;
+      else delete appState.photos[sku];
 
       const histEntry = recordMovementHistory(item, beforeUnits, afterUnits, cleanEntries, uiState.modalSourceView);
-
       saveToLocalOnly();
       closeMapModal();
       renderAll();
 
-      // Si era la muestra inicial y guardaste un SKU real, subimos también el catálogo base
-      if (wasDemo) {
-        await cloudSaveMetaErp(false);
-      }
-      await cloudSaveSingleMapping(sku, mappingPayload);
-      if (photoChanged) {
-        await cloudSaveSinglePhoto(sku, uiState.modalPhotoDataUrl || null);
-      }
-      if (histEntry) {
-        await cloudAppendHistoryEntry(histEntry);
-      }
+      if (wasDemo) await cloudSaveMetaErp(false);
+      await cloudSaveSkuItem(sku, mappingPayload, appState.photos[sku] || '');
+      if (histEntry) await cloudSaveHistoryLog();
 
-      showToast(`Guardado ${sku}: ${afterUnits.toLocaleString()} unds en almacén`, 'success');
+      showToast(`Guardado ${sku} en almacen_mapeo_items (${afterUnits} unds)`, 'success');
     }
 
     async function confirmZeroInAlmacen() {
@@ -2975,132 +1975,64 @@
       isDemoActive = false;
 
       const prevMap = appState.mappings[sku];
-      const prevMetrics = getSkuMetrics(item);
-      const beforeUnits = prevMetrics.isMapped ? prevMetrics.physicalAlmacen : 0;
-      const defaultZone = (uiState.zone !== 'ALL' && uiState.zone !== 'UNASSIGNED') ? uiState.zone : 'A';
-      const zeroEntries = [{ zone: defaultZone, boxes: 0, perBox: 0, loose: 0 }];
-      const todayISO = new Date().toISOString().slice(0, 10);
-
-      const mappingPayload = {
-        status: 'zero',
-        mappedDate: (prevMap && prevMap.mappedDate) ? prevMap.mappedDate : todayISO,
-        entries: zeroEntries
-      };
+      const beforeUnits = getSkuMetrics(item).isMapped ? getSkuMetrics(item).physicalAlmacen : 0;
+      const dz = (uiState.zone !== 'ALL' && uiState.zone !== 'UNASSIGNED') ? uiState.zone : 'A';
+      const zeroEntries = [{ zone: dz, boxes: 0, perBox: 0, loose: 0 }];
+      const mappingPayload = { status: 'zero', mappedDate: (prevMap && prevMap.mappedDate) ? prevMap.mappedDate : new Date().toISOString().slice(0, 10), entries: zeroEntries };
 
       appState.mappings[sku] = mappingPayload;
-
       const histEntry = recordMovementHistory(item, beforeUnits, 0, zeroEntries, uiState.modalSourceView);
-      saveToLocalOnly();
-      closeMapModal();
-      renderAll();
+      saveToLocalOnly(); closeMapModal(); renderAll();
 
-      if (wasDemo) {
-        await cloudSaveMetaErp(false);
-      }
-      await cloudSaveSingleMapping(sku, mappingPayload);
-      if (histEntry) {
-        await cloudAppendHistoryEntry(histEntry);
-      }
-
-      showToast(`SKU ${sku} confirmado en 0 en almacén`, 'info');
+      if (wasDemo) await cloudSaveMetaErp(false);
+      await cloudSaveSkuItem(sku, mappingPayload, appState.photos[sku] || '');
+      if (histEntry) await cloudSaveHistoryLog();
+      showToast(`SKU ${sku} en 0 en almacén`, 'info');
     }
 
     async function clearSkuMapping() {
       if (!uiState.activeSku) return;
       const sku = uiState.activeSku;
       const item = appState.items.find(i => i.sku === sku);
-      const prevMetrics = item ? getSkuMetrics(item) : { isMapped: false, physicalAlmacen: 0 };
-
+      const prevM = item ? getSkuMetrics(item) : { isMapped: false, physicalAlmacen: 0 };
       let histEntry = null;
-      if (item && prevMetrics.isMapped) {
-        histEntry = recordMovementHistory(item, prevMetrics.physicalAlmacen, 0, [], 'inventario_almacen');
-      }
+      if (item && prevM.isMapped) histEntry = recordMovementHistory(item, prevM.physicalAlmacen, 0, [], 'inventario_almacen');
 
       delete appState.mappings[sku];
       delete appState.photos[sku];
-      saveToLocalOnly();
-      closeMapModal();
-      renderAll();
+      saveToLocalOnly(); closeMapModal(); renderAll();
 
       if (!isDemoActive) {
-        await cloudDeleteSingleMapping(sku);
-        await cloudSaveSinglePhoto(sku, null);
-        if (histEntry) {
-          await cloudAppendHistoryEntry(histEntry);
-        }
+        await cloudDeleteSkuItem(sku);
+        if (histEntry) await cloudSaveHistoryLog();
       }
-
-      showToast(`SKU ${sku} retirado del mapeo de almacén`, 'info');
+      showToast(`SKU ${sku} eliminado de almacen_mapeo_items`, 'info');
     }
 
-    // =========================================================================
-    // MODAL DE HISTORIAL DE MOVIMIENTOS
-    // =========================================================================
     function openHistoryModal() {
       closeSidebarOnMobile();
       const container = document.getElementById('historyListContainer');
-
       if (!appState.history || appState.history.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-10 space-y-1.5">
-            <p class="text-sm font-semibold text-slate-300">Aún no hay movimientos registrados</p>
-            <p class="text-xs text-slate-400">Cada mapeo, descuento o ajuste guardado aparecerá aquí automáticamente.</p>
-          </div>
-        `;
+        container.innerHTML = `<div class="text-center py-10 space-y-1.5"><p class="text-sm font-semibold text-slate-300">Aún no hay movimientos registrados</p></div>`;
       } else {
         container.innerHTML = appState.history.map(h => {
-          const isDiscount = h.diffUnits < 0;
-          const isIncrease = h.diffUnits > 0;
-          const badgeClass = isDiscount
-            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-            : isIncrease
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-              : 'bg-slate-800 text-slate-300 border-slate-700';
-
-          const diffSign = h.diffUnits > 0 ? `+${h.diffUnits}` : `${h.diffUnits}`;
-
-          return `
-            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="min-w-0 space-y-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-[11px] font-mono text-slate-400">${h.timestamp}</span>
-                  <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold">${h.sku}</span>
-                  <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${badgeClass}">${h.type}</span>
-                  <span class="text-[11px] text-cyan-300 font-semibold">${h.zonesText}</span>
-                </div>
-                <p class="text-xs sm:text-sm font-semibold text-white truncate">${h.product}</p>
-              </div>
-
-              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                <span class="text-xs text-slate-400">${h.beforeUnits} → <strong class="text-white">${h.afterUnits}</strong></span>
-                <span class="px-2.5 py-1 rounded-xl font-mono text-xs font-extrabold border ${badgeClass}">${diffSign} unds</span>
-              </div>
-            </div>
-          `;
+          const isDiscount = h.diffUnits < 0, isIncrease = h.diffUnits > 0;
+          const badgeClass = isDiscount ? 'bg-rose-500/15 text-rose-300 border-rose-500/30' : (isIncrease ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-300 border-slate-700');
+          return `<div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div class="min-w-0 space-y-1"><div class="flex items-center gap-2 flex-wrap"><span class="text-[11px] font-mono text-slate-400">${h.timestamp}</span><span class="px-2 py-0.5 rounded-lg bg-slate-800 text-indigo-300 font-mono text-xs font-bold">${h.sku}</span><span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${badgeClass}">${h.type}</span><span class="text-[11px] text-cyan-300 font-semibold">${h.zonesText}</span></div><p class="text-xs sm:text-sm font-semibold text-white truncate">${h.product}</p></div><div class="flex items-center justify-between sm:justify-end gap-3 shrink-0"><span class="text-xs text-slate-400">${h.beforeUnits} → <strong class="text-white">${h.afterUnits}</strong></span><span class="px-2.5 py-1 rounded-xl font-mono text-xs font-extrabold border ${badgeClass}">${h.diffUnits > 0 ? `+${h.diffUnits}` : h.diffUnits} unds</span></div></div>`;
         }).join('');
       }
-
-      const modal = document.getElementById('historyModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const m = document.getElementById('historyModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
     }
 
     function closeHistoryModal() {
-      const modal = document.getElementById('historyModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      const m = document.getElementById('historyModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
     }
 
-    // =========================================================================
-    // EXPORTACIÓN A EXCEL (.XLSX)
-    // =========================================================================
     function exportToExcel() {
       closeSidebarOnMobile();
-      if (!appState.items || appState.items.length === 0) {
-        showToast('No hay datos para exportar', 'error');
-        return;
-      }
-
+      if (!appState.items || appState.items.length === 0) { showToast('No hay datos para exportar', 'error'); return; }
       const sheet1Rows = appState.items.map(item => {
         const m = getSkuMetrics(item);
         const daysErp = getDaysSince(item.erpEntryDate);
@@ -3111,115 +2043,47 @@
           else if (m.quiebrePiso === 0) estado = 'COINCIDE (0 RESTO)';
           else estado = 'SOBRANTE EN ALMACEN';
         }
-
         return {
-          'SKU': item.sku,
-          'Código de Barras': item.barcode,
-          'Producto': item.product,
-          'Fecha Ingreso ERP': item.erpEntryDate || '',
-          'Días Antigüedad ERP': daysErp,
-          'Fecha Mapeo': m.mappedDate || '',
-          'ERP Almacén': item.erpAlmacen,
-          'ERP Piso 1': item.erpP1,
-          'ERP Piso 2': item.erpP2,
-          'ERP Piso 3': item.erpP3,
-          'ERP Recepción': item.erpRec,
-          'ERP Merma': item.erpMerma,
-          'Total ERP': item.erpTotal,
-          'Zonas Almacén': m.locationsText.join(', '),
-          'Total Cajas': m.isMapped ? m.totalBoxes : '',
-          'Total Sueltas': m.isMapped ? m.totalLoose : '',
-          'Físico Almacén': m.isMapped ? m.physicalAlmacen : '',
-          'Quiebre / Resto Piso': m.isMapped ? m.quiebrePiso : '',
-          'Estado': estado
+          'SKU': item.sku, 'Código de Barras': item.barcode, 'Producto': item.product,
+          'Fecha Ingreso ERP': item.erpEntryDate || '', 'Días Antigüedad ERP': daysErp, 'Fecha Mapeo': m.mappedDate || '',
+          'ERP Almacén': item.erpAlmacen, 'ERP Piso 1': item.erpP1, 'ERP Piso 2': item.erpP2, 'ERP Piso 3': item.erpP3, 'ERP Recepción': item.erpRec, 'Total ERP': item.erpTotal,
+          'Zonas Almacén': m.locationsText.join(', '), 'Total Cajas': m.isMapped ? m.totalBoxes : '', 'Total Sueltas': m.isMapped ? m.totalLoose : '',
+          'Físico Almacén': m.isMapped ? m.physicalAlmacen : '', 'Quiebre / Resto Piso': m.isMapped ? m.quiebrePiso : '', 'Estado': estado
         };
       });
-
       const sheet2Rows = appState.history.length > 0
-        ? appState.history.map(h => ({
-          'Hora': h.timestamp,
-          'Tipo': h.type,
-          'SKU': h.sku,
-          'Producto': h.product,
-          'Zonas': h.zonesText,
-          'Antes': h.beforeUnits,
-          'Después': h.afterUnits,
-          'Diferencia': h.diffUnits
-        }))
+        ? appState.history.map(h => ({ 'Hora': h.timestamp, 'Tipo': h.type, 'SKU': h.sku, 'Producto': h.product, 'Zonas': h.zonesText, 'Antes': h.beforeUnits, 'Después': h.afterUnits, 'Diferencia': h.diffUnits }))
         : [{ Info: 'Sin movimientos registrados' }];
-
       const wb = XLSX.utils.book_new();
-      const ws1 = XLSX.utils.json_to_sheet(sheet1Rows);
-      XLSX.utils.book_append_sheet(wb, ws1, 'Inventario_y_Quiebres');
-
-      const ws2 = XLSX.utils.json_to_sheet(sheet2Rows);
-      XLSX.utils.book_append_sheet(wb, ws2, 'Historial_Movimientos');
-
-      const dateStr = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Control_Almacen_${dateStr}.xlsx`);
-      showToast('Excel exportado con inventario, fechas e historial', 'success');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet1Rows), 'Inventario_y_Quiebres');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet2Rows), 'Historial_Movimientos');
+      XLSX.writeFile(wb, `Control_Almacen_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('Excel exportado', 'success');
     }
 
-    // =========================================================================
-    // UTILIDADES UI (TOAST Y MODALES)
-    // =========================================================================
     let toastTimer = null;
     function showToast(msg, type = 'success') {
-      const toast = document.getElementById('toast');
-      const box = document.getElementById('toastBox');
-      const icon = document.getElementById('toastIcon');
-      const text = document.getElementById('toastMsg');
-
+      const toast = document.getElementById('toast'), box = document.getElementById('toastBox'), icon = document.getElementById('toastIcon'), text = document.getElementById('toastMsg');
       text.textContent = msg;
-      if (type === 'error') {
-        box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-rose-500/40 bg-slate-900 text-rose-200 text-sm font-medium';
-        icon.textContent = '⚠';
-      } else if (type === 'info') {
-        box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-cyan-500/40 bg-slate-900 text-cyan-200 text-sm font-medium';
-        icon.textContent = 'ℹ';
-      } else {
-        box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-emerald-500/40 bg-slate-900 text-emerald-200 text-sm font-medium';
-        icon.textContent = '✓';
-      }
-
+      if (type === 'error') { box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-rose-500/40 bg-slate-900 text-rose-200 text-sm font-medium'; icon.textContent = '⚠'; }
+      else if (type === 'info') { box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-cyan-500/40 bg-slate-900 text-cyan-200 text-sm font-medium'; icon.textContent = 'ℹ'; }
+      else { box.className = 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-emerald-500/40 bg-slate-900 text-emerald-200 text-sm font-medium'; icon.textContent = '✓'; }
       toast.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 3200);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
     }
 
-    function openResetConfirm() {
-      closeSidebarOnMobile();
-      const modal = document.getElementById('resetModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeResetConfirm() {
-      const modal = document.getElementById('resetModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
+    function openResetConfirm() { closeSidebarOnMobile(); const m = document.getElementById('resetModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeResetConfirm() { const m = document.getElementById('resetModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closePhotoLightbox();
-        closeMapModal();
-        closeHistoryModal();
-        closeResetConfirm();
-        closeSidebar();
-        cancelPendingImport();
-      }
+      if (e.key === 'Escape') { closePhotoLightbox(); closeMapModal(); closeHistoryModal(); closeResetConfirm(); closeSidebar(); cancelPendingImport(); }
     });
 
     window.addEventListener('DOMContentLoaded', () => {
       applySidebarState();
-      if (!loadFromStorage()) {
-        loadDemoData(false);
-      } else {
-        renderAll();
-      }
+      if (!loadFromStorage()) loadDemoData(false);
+      else renderAll();
       subscribeToCloudState();
     });
   </script>
